@@ -30,8 +30,12 @@ are checked independently.
 `datasets.registry` reads only the public upstream layout (`train/`, `val/`,
 `test/`, files `dataset.npy`, `lid.npy`, `coefficients.npy`, `labels.npy`).
 The loader checks shapes, numeric dtypes, finite values, sidecar lengths and the known-LID
-policy. The registry describes the representation and scientific analysis; the model does not know
-the names of upstream folders.
+policy. For canonical Spaghetti the split-aware YAML policy first fail-closed
+checks the raw `lid.npy` as `train=20`, `val=20`, `test=1`, then publishes
+effective LID 1 for all splits. Each applied in-memory correction
+is recorded per split in the pilot input record and the sealed manifest; the original `.npy`
+files do not change. The registry describes the representation and scientific analysis; the model does not
+know the names of upstream folders.
 
 ### Preprocessing
 

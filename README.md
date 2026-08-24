@@ -189,7 +189,10 @@ The registry is located in
 `configs/datasets/registry/paper_benchmarks.yaml`. It checks all 28 directories,
 split sizes, shapes, finite numeric arrays, known LID and transformation deltas.
 Known upstream defects (including the old Spaghetti target) are handled explicitly,
-not by hidden data edits.
+not by hidden data edits. In particular, canonical Spaghetti is checked against the
+raw split contract `train=20`, `val=20`, `test=1`, after which the effective LID 1
+is set only in memory for all splits; the per-split correction is saved
+in the input provenance/manifest.
 
 Details: `docs/ARCHITECTURE.md`, `docs/EXPERIMENT_PROTOCOL.md`,
 `docs/MODEL_MATRIX.md`, `docs/LEARNED_BUNDLES.md`,
