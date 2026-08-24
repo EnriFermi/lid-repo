@@ -73,8 +73,10 @@ python -m experiments.cluster_submit \
 
 The launcher fail-closed pins exactly two jobs with one GPU each, `queue_name=shared`,
 `priority_class=shared-medium` and the literal job description
-`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Comet creates one
-experiment per model family; training and validation series are separated by dataset.
+`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Comet uses the new
+project `lid-generalization` and creates in it one experiment per model family
+named `ent-block-diffusion-eval`; training and validation series
+are separated by dataset.
 The API key is read only at run time from a mode-0600 Comet config and does not
 end up in Hydra YAML, the scheduler environment, the dry run or the manifests.
 
