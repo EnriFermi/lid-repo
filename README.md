@@ -69,14 +69,26 @@ python -m experiments.cluster_submit \
 # Real submission from the server in the block-diff environment
 python -m experiments.cluster_submit \
   --config configs/cluster/shared_a100.yaml --submit
+
+# Submit only the rectified-flow job (for example, for a safe resubmit)
+python -m experiments.cluster_submit \
+  --config configs/cluster/shared_a100.yaml \
+  --family rectified_flow --submit
 ```
 
-The launcher fail-closed pins exactly two jobs with one GPU each, `queue_name=shared`,
+By default the launcher fail-closed pins exactly two jobs with one GPU each (or one
+explicitly selected via `--family`), `queue_name=shared`,
 `priority_class=shared-medium` and the literal job description
-`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Comet uses the new
-project `lid-generalization` in the workspace `dont4rootme` and creates in it one
-experiment named `ent-block-diffusion-eval` per model family; training and
-validation series are separated by dataset. The API key is read by the Comet SDK itself from
+`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. This is an immutable
+scheduler-only identifier, and not the name of a Comet experiment. Comet uses the project
+`lid-generalization` in the workspace `dont4rootme` and creates fully descriptive
+names `lid-generalization-e8-suite-diffusion-seed-0` and
+`lid-generalization-e8-suite-rectified-flow-matching-seed-0`. The source of these names
+is the corresponding Hydra YAML in `configs/pilot_model/`; the resolved config, summary
+and manifest pin the same name. For the following model families the same
+template applies: `lid-generalization-e8-suite-normalizing-flow-seed-0` and
+`lid-generalization-e8-suite-schrodinger-bridge-seed-0`. Training and validation
+series are separated by dataset. The API key is read by the Comet SDK itself from
 the mode-0600 `/home/jovyan/.comet.config`, selected by the public variable
 `COMET_CONFIG`; the credential does not end up in Hydra YAML, the scheduler payload, the dry run
 or the manifests.
