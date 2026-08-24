@@ -1,8 +1,10 @@
 name: diffusion
 family: diffusion
-experiment_name: lid-generalization-e8-suite-diffusion-seed-${seed}
+experiment_name: lid-generalization-e8-suite-diffusion-train-mae-scale-selection-seed-${seed}
 readout: full
 selection_prefer: smaller
+derivative_backend: hutchinson
+trace_probes: 16
 
 training:
   seed: ${seed}
@@ -21,8 +23,6 @@ training:
   deterministic: true
   sigma_min: 0.01
   sigma_max: 1.0
-  time_min: 0.001
-  time_max: 0.999
   fourier_features: 32
   max_condition_frequency: 100.0
   dropout: 0.0

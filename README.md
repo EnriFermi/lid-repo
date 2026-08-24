@@ -49,20 +49,26 @@ uv run lid-estimation preprocessing=scalar_affine \
   preprocessing.scale=0.5 preprocessing.offset=-1.0
 ```
 
-## GPU pilot: diffusion and rectified flow
+## GPU pilot: four trainable model families
 
 The first trainable pilot is pinned to three full-data representations:
 `e8_gaussian4_pca`, `e8_spaghetti_pca`, `e8_sphere4_pca`. A single run of a family
-sequentially trains three independent checkpoints, selects the scale by
-target-free validation stability, and then saves the full validation/test curves,
-pointwise predictions, targets, metrics, training history and a sealed manifest.
+sequentially trains three independent checkpoints. The original train set is
+deterministically split into an optimizer-fit part and a disjoint train-selection
+holdout. After training, the scale/time is selected by the minimum train-selection
+MAE; the index is frozen before the first access to benchmark validation/test.
+The full train-selection curve is saved, while validation and test are computed exactly
+once at the frozen point. The split indices, pointwise
+predictions, targets, metrics, training history and a sealed manifest are also saved.
 
 ```bash
 # Local check of the Hydra config without a GPU
 python -m experiments.pilot --cfg job pilot_model=diffusion
 python -m experiments.pilot --cfg job pilot_model=rectified_flow
+python -m experiments.pilot --cfg job pilot_model=scale_conditioned_nf
+python -m experiments.pilot --cfg job pilot_model=schrodinger_bridge
 
-# Secret-free dry run of two scheduler payloads
+# Secret-free dry run of four scheduler payloads
 python -m experiments.cluster_submit \
   --config configs/cluster/shared_a100.yaml
 
@@ -76,19 +82,22 @@ python -m experiments.cluster_submit \
   --family rectified_flow --submit
 ```
 
-By default the launcher fail-closed pins exactly two jobs with one GPU each (or one
+By default the launcher fail-closed pins exactly four jobs with one GPU each (or one
 explicitly selected via `--family`), `queue_name=shared`,
 `priority_class=shared-medium` and the literal job description
 `echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. This is an immutable
 scheduler-only identifier, and not the name of a Comet experiment. Comet uses the project
 `lid-generalization` in the workspace `dont4rootme` and creates fully descriptive
-names `lid-generalization-e8-suite-diffusion-seed-0` and
-`lid-generalization-e8-suite-rectified-flow-matching-seed-0`. The source of these names
+names:
+`lid-generalization-e8-suite-diffusion-train-mae-scale-selection-seed-0` and
+`lid-generalization-e8-suite-rectified-flow-matching-train-mae-time-selection-seed-0`,
+`lid-generalization-e8-suite-scale-conditioned-normalizing-flow-train-mae-scale-selection-seed-0`
+and
+`lid-generalization-e8-suite-brownian-schrodinger-bridge-train-mae-time-selection-seed-0`.
+The source of these names
 is the corresponding Hydra YAML in `configs/pilot_model/`; the resolved config, summary
-and manifest pin the same name. For the following model families the same
-template applies: `lid-generalization-e8-suite-normalizing-flow-seed-0` and
-`lid-generalization-e8-suite-schrodinger-bridge-seed-0`. Training and validation
-series are separated by dataset. The API key is read by the Comet SDK itself from
+and manifest pin the same name. Training and validation series are separated by
+dataset. The API key is read by the Comet SDK itself from
 the mode-0600 `/home/jovyan/.comet.config`, selected by the public variable
 `COMET_CONFIG`; the credential does not end up in Hydra YAML, the scheduler payload, the dry run
 or the manifests.
@@ -100,13 +109,14 @@ resolved `config.yaml`, `overrides.yaml`, `hydra.yaml` and the log; the verifiab
 prediction/manifest artifacts lie next to them in `results/`.
 
 The standalone pilot saves a separate checkpoint for each of the three datasets,
-full pointwise validation/test curves, the selected predictions and targets,
-training history/config, and per-dataset and macro metrics. The root
+the full pointwise train-selection curve, single-scale validation/test predictions
+and targets, training history/config, and per-dataset and macro metrics. The root
 `resolved_config.yaml`, `summary.json`, `artifact_registry.yaml` and
 `manifest.json` hash the full output; the first three of these final files are also
-attached to Comet. The scale is selected from validation curves without access to LID
-labels: toward the smaller `sigma` for diffusion and toward the endpoint `t -> 1` for rectified
-flow when stability is equal.
+are attached to Comet. The scale/time is selected only by LID targets
+of the deterministic train-selection holdout. When MAE is equal, the tie-break goes to
+the smaller `sigma` for diffusion and to the endpoint `t -> 1` for rectified flow.
+Validation and test targets do not participate in the selection.
 
 ## Structure
 
