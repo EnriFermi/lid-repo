@@ -25,7 +25,7 @@ uv run lid-benchmarks-data extract \
   --destination data/lid_benchmarks_exact
 
 # Three independent learned models on E8 Gaussian/Spaghetti/Sphere in one
-# Comet experiment per family. COMET_API_KEY is read only from the environment.
+# Comet experiment per family; the SDK reads the credential from the private config.
 uv run python -m experiments.pilot pilot_model=diffusion
 uv run python -m experiments.pilot pilot_model=rectified_flow
 
@@ -74,11 +74,12 @@ python -m experiments.cluster_submit \
 The launcher fail-closed pins exactly two jobs with one GPU each, `queue_name=shared`,
 `priority_class=shared-medium` and the literal job description
 `echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Comet uses the new
-project `lid-generalization` and creates in it one experiment per model family
-named `ent-block-diffusion-eval`; training and validation series
-are separated by dataset.
-The API key is read only at run time from a mode-0600 Comet config and does not
-end up in Hydra YAML, the scheduler environment, the dry run or the manifests.
+project `lid-generalization` in the workspace `dont4rootme` and creates in it one
+experiment named `ent-block-diffusion-eval` per model family; training and
+validation series are separated by dataset. The API key is read by the Comet SDK itself from
+the mode-0600 `/home/jovyan/.comet.config`, selected by the public variable
+`COMET_CONFIG`; the credential does not end up in Hydra YAML, the scheduler payload, the dry run
+or the manifests.
 
 Each run gets a directory of the form
 `artifacts/hydra/<experiment>/<date>/<time-with-microseconds>/`. Hydra saves
