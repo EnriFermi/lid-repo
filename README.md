@@ -118,6 +118,68 @@ of the deterministic train-selection holdout. When MAE is equal, the tie-break g
 the smaller `sigma` for diffusion and to the endpoint `t -> 1` for rectified flow.
 Validation and test targets do not participate in the selection.
 
+## A single scheduler job for the global campaign
+
+The full Hydra campaign runs **10 trainable configs × 39 cells = 390
+trainings** in one process on one A100. Of the 39 cells, 35 belong to the exact
+canonical archive (E1, E2, E5–E8), and four to the explicitly separated generated
+extension E3/E4. The ten models comprise diffusion, legacy rectified FM,
+scale-conditioned NF, the Brownian Schrödinger bridge and six direct/posterior
+affine-FM variants. Calibrated NF/CNF are excluded: there is no trainer contract for them;
+the population oracle is also excluded, because it is not a trainable model.
+
+Before submit, the generated extension must be materialized once and strictly
+verified (the commands are idempotent and never fine-tune PCA further):
+
+```bash
+uv run python -m datasets.generated_e3_e4 \
+  --pca data/lid_benchmarks_exact/benchmarks/pca.joblib \
+  --output data/generated_benchmarks
+
+uv run python -m datasets.generated_e3_e4 \
+  --pca data/lid_benchmarks_exact/benchmarks/pca.joblib \
+  --output data/generated_benchmarks --validate-only
+```
+
+Before Comet/GPU, the runner re-verifies the exact ZIP and the unpacked tree,
+the generated manifest/seal/PCA/upstream revision, and then hashes the inputs of all 39
+cells. Inside the job, models and suites run strictly sequentially. Each cell has a
+stable identity directory, an atomic final publish and an epoch-progress checkpoint;
+re-running the command reuses valid cells and continues an interrupted cell, but
+fails on corrupted or changed evidence. This is one scheduler job, but
+exactly 10 separate, model-specific Comet experiments with a durable local
+spool/replay for transient network failures.
+
+The estimate of pure compute is roughly 50–90 GPU-hours; for queue planning,
+validation and diagnostics a reasonable conservative budget is 100–140 hours. The scheduler
+does not set a walltime/retry, so resumability is part of the mandatory
+contract, and not an optimization.
+
+```bash
+# By default only a secret-free plan of exactly one Job
+python -m experiments.global_cluster_submit \
+  --config configs/cluster/shared_a100_global.yaml
+
+# The only command that permits real submission
+python -m experiments.global_cluster_submit \
+  --config configs/cluster/shared_a100_global.yaml --submit
+```
+
+The global launcher keeps the same fair-use parameters as the pilot:
+`queue_name=shared`, `priority_class=shared-medium`, `region=A100-MT`,
+`instance_type=a100.1gpu` and the literal scheduler description
+`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Model and dataset
+identities are absent from the scheduler metadata. The only safe source command
+selects the Hydra group `campaign=all_suites_all_models`; the separate descriptive
+Comet experiment names belong to the campaign config, and not to the scheduler payload.
+The credential is still read only by the Comet SDK from the mode-0600
+`/home/jovyan/.comet.config`; the dry run and the payload do not contain the API key.
+After the full pass, `aggregate.json` and `unified_results.csv` are recomputed
+from the sealed pointwise arrays. The CSV contains model/suite/dataset/representation,
+split/readout, the train-selected coordinate and known-LID, E1 stability, and E5 paired
+delta metrics; its SHA is pinned in the final manifest and the upload intent is delivered
+to all ten Comet experiments.
+
 ## Structure
 
 ```text
