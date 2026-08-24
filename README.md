@@ -272,11 +272,19 @@ source before reading the first dataset cell.
 The registry is located in
 `configs/datasets/registry/paper_benchmarks.yaml`. It checks all 28 directories,
 split sizes, shapes, finite numeric arrays, known LID and transformation deltas.
-Known upstream defects (including the old Spaghetti target) are handled explicitly,
-not by hidden data edits. In particular, canonical Spaghetti is checked against the
-raw split contract `train=20`, `val=20`, `test=1`, after which the effective LID 1
-is set only in memory for all splits; the per-split correction is saved
-in the input provenance/manifest.
+Known upstream defects are handled explicitly, not by hidden data edits.
+Canonical Spaghetti is checked against the raw split contract `20/20/1`, Funnel against
+`1/1/2`, Crescent Moon against `2/2/3`; then the theoretical effective LID `1`, `2`
+and `3`, respectively, are set only in memory for all splits. Each
+per-split correction is saved in the input provenance/manifest, and the exact archive
+is never modified.
+
+For E8 Sphere, the exact artifact and the official generator in fact use
+six active coordinates, that is, $S^5$ and LID `5`, with radii
+`3, 1, 1/3, 1/9`. The paper text describes $S^4$, LID `4` and radii
+`1, 1/3, 1/9, 1/27`. The global campaign honestly follows the unmodified artifact with
+target `5` and records the full construction discrepancy in provenance;
+the paper-spec variant would require a separate generated dataset identity.
 
 Details: `docs/ARCHITECTURE.md`, `docs/EXPERIMENT_PROTOCOL.md`,
 `docs/MODEL_MATRIX.md`, `docs/LEARNED_BUNDLES.md`,
