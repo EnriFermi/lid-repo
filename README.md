@@ -1,0 +1,193 @@
+# LID estimation experiments
+
+A reproducible experimental pipeline for the paper **Endpoint Channels Reveal
+Local Dimension: Diffusions, Flow Matching, Bridges, and Calibrated Normalizing
+Flows** and the benchmark suite **Why We Need New Benchmarks for Local Intrinsic Dimension
+Estimation** (ICLR 2026).
+
+## Running via Hydra
+
+All experiment configurations are YAML and are composed only by Hydra. TOML remains
+only where it is the format of Python tooling (`pyproject.toml` and `uv.lock`), and not an
+experiment configuration.
+
+```bash
+uv sync --frozen --group dev
+uv run pytest
+
+# Quick population/oracle smoke test over all readout families
+uv run lid-estimation
+
+# Verify and safely unpack the exact archive
+uv run lid-benchmarks-data verify --archive data/benchmarks.zip
+uv run lid-benchmarks-data extract \
+  --archive data/benchmarks.zip \
+  --destination data/lid_benchmarks_exact
+
+# Three independent learned models on E8 Gaussian/Spaghetti/Sphere in one
+# Comet experiment per family. COMET_API_KEY is read only from the environment.
+uv run python -m experiments.pilot pilot_model=diffusion
+uv run python -m experiments.pilot pilot_model=rectified_flow
+
+# Population/oracle matrix on all paper data
+uv run lid-estimation experiment=paper_oracle_matrix
+
+# Learned jobs over all model interfaces and three seeds. Each real model
+# config must pin a YAML artifact registry: a separate checkpoint and
+# resolved training config for each dataset × representation cell. The templates
+# are fail-closed, and this command is not a ready-made paper table without registries/bundles.
+uv run lid-estimation -m experiment=paper_learned_matrix \
+  models=diffusion,affine_fm,rectified_flow,schrodinger_bridge,scale_conditioned_nf,calibrated_nf,calibrated_cnf \
+  models.seed=0,1,2
+
+# Ordinary Hydra overrides and multirun
+uv run lid-estimation datasets.seed=7 runtime.limits.reference=1024
+uv run lid-estimation -m datasets.seed=1,2,3
+
+# Explicit scalar-affine preprocessing; identity is used by default
+uv run lid-estimation preprocessing=scalar_affine \
+  preprocessing.scale=0.5 preprocessing.offset=-1.0
+```
+
+## GPU pilot: diffusion and rectified flow
+
+The first trainable pilot is pinned to three full-data representations:
+`e8_gaussian4_pca`, `e8_spaghetti_pca`, `e8_sphere4_pca`. A single run of a family
+sequentially trains three independent checkpoints, selects the scale by
+target-free validation stability, and then saves the full validation/test curves,
+pointwise predictions, targets, metrics, training history and a sealed manifest.
+
+```bash
+# Local check of the Hydra config without a GPU
+python -m experiments.pilot --cfg job pilot_model=diffusion
+python -m experiments.pilot --cfg job pilot_model=rectified_flow
+
+# Secret-free dry run of two scheduler payloads
+python -m experiments.cluster_submit \
+  --config configs/cluster/shared_a100.yaml
+
+# Real submission from the server in the block-diff environment
+python -m experiments.cluster_submit \
+  --config configs/cluster/shared_a100.yaml --submit
+```
+
+The launcher fail-closed pins exactly two jobs with one GPU each, `queue_name=shared`,
+`priority_class=shared-medium` and the literal job description
+`echimbulatov | ent-block-diffusion-eval #ID0137 #rnd`. Comet creates one
+experiment per model family; training and validation series are separated by dataset.
+The API key is read only at run time from a mode-0600 Comet config and does not
+end up in Hydra YAML, the scheduler environment, the dry run or the manifests.
+
+Each run gets a directory of the form
+`artifacts/hydra/<experiment>/<date>/<time-with-microseconds>/`. Hydra saves
+in it the fully
+resolved `config.yaml`, `overrides.yaml`, `hydra.yaml` and the log; the verifiable
+prediction/manifest artifacts lie next to them in `results/`.
+
+The standalone pilot saves a separate checkpoint for each of the three datasets,
+full pointwise validation/test curves, the selected predictions and targets,
+training history/config, and per-dataset and macro metrics. The root
+`resolved_config.yaml`, `summary.json`, `artifact_registry.yaml` and
+`manifest.json` hash the full output; the first three of these final files are also
+attached to Comet. The scale is selected from validation curves without access to LID
+labels: toward the smaller `sigma` for diffusion and toward the endpoint `t -> 1` for rectified
+flow when stability is equal.
+
+## Structure
+
+```text
+configs/
+  config.yaml                 Hydra defaults and run/sweep directories
+  experiment/                 experiment matrices
+  datasets/                   dataset choice + immutable registries
+  preprocessing/              source-space -> model-space transform
+  models/                     model/backend choice
+  runtime/                    local/cluster limits
+  pilot_model/                production pilot family/training groups
+models/                       readouts, field contracts, model adapters
+experiments/                  Hydra runner, metrics, aggregation, manifests
+datasets/                     dataset loader, synthetic fixtures, archives
+utils/                        shared provenance and integrity helpers
+lid_benchmarks/               extensible benchmark code at the root
+paper/{eng,ru}/               private LaTeX versions of the paper (excluded from Git)
+docs/                         protocol, model matrix, upstream audit
+tests/                        unit, oracle, data-contract, Hydra integration
+```
+
+`lid_benchmarks/` is imported from the official GitHub commit
+`2dcb8e41015f53413ff1ddd049bb006c81a5df52` as an ordinary directory: new
+benchmarks can be added to the main repository without a separate submodule
+workflow. The hashes of the original upstream files are pinned in
+`lid_benchmarks/UPSTREAM.yaml`; additional files are allowed, and a silent
+modification of the originals is detected by tests.
+
+The upstream generator is not imported into the main Python process: its absolute
+`generators.*` imports are run by the adapter in a separate frozen subprocess with
+`cwd=lid_benchmarks`. Locally generated (not paper-parity) fallback:
+
+```bash
+uv run lid-benchmarks-generate
+```
+
+This is a data-preparation utility with fixed provenance semantics, and not a second
+way to configure an experiment: all experiment runs still go only
+through Hydra/YAML.
+
+Upstream has no `LICENSE` at the pinned commit. For internal work the code was
+imported at an explicit request, but before public distribution one must
+obtain the authors' permission or a license.
+
+## What is validated
+
+The pipeline separates two levels of evidence:
+
+1. `empirical_gaussian_channel_oracle` checks population identities for the
+   Gaussian diffusion, affine/rectified flow matching, Brownian Schrödinger
+   bridge and the two admissible normalizing-flow endpoint interfaces;
+2. a learned model exports a standard safe bundle of primitives
+   (`score`, `velocity`, `divergence`, checkpoint/config/dataset/query hashes,
+   model seed and trace metadata), after which an independent readout computes LID and
+   metrics.
+
+The learned model config pins the SHA of a separate YAML artifact registry. The registry
+covers exactly the requested matrix and, for each dataset × representation cell,
+specifies relative paths and the SHA of the checkpoint/resolved training YAML, as well as the
+full training-dataset and preprocessing identities. The runner re-hashes all
+these files before writing the result.
+
+Preprocessing is a separate Hydra group, and not hidden code in the model adapter.
+`identity` numerically preserves the selected rows; `scalar_affine` requires a finite
+nonzero scale and a finite offset. The manifest ties together the canonical transform SHA,
+the raw/model-space hashes and the full training-dataset hash. All `physical_scales` and
+scale selection are defined in model space.
+
+The oracle result is always labeled as
+`population_empirical_channel_not_trained_model`. It is not a replacement for neural runs:
+the current version of the paper does not specify a single mandatory architecture and
+optimizer. The pilot therefore explicitly versions the chosen reference architecture and
+optimizer in Hydra YAML and does not present them as the paper's "official implementation".
+The general learned run still fails before creating any output if the SHA or bundle
+of at least one matrix cell is missing.
+
+## Data
+
+For paper-parity, the password-protected archive published by the authors is used,
+`benchmarks.zip`, and not regeneration: upstream explicitly warns that the
+generator may produce different data. The archive weighs `4,685,463,657` bytes and requires
+about `6.9 GB` after unpacking. The canonical archive and the locally generated fallback
+have different provenance identities and are never aggregated together.
+
+The exact archive is pinned by SHA-256
+`ce0d153a1a78a3a752b29ec2e60167134b6b20c3249db2fe92f9fc1b8b8a9181`.
+The runner re-verifies the archive, the full unpacked tree and the pinned upstream
+source before reading the first dataset cell.
+
+The registry is located in
+`configs/datasets/registry/paper_benchmarks.yaml`. It checks all 28 directories,
+split sizes, shapes, finite numeric arrays, known LID and transformation deltas.
+Known upstream defects (including the old Spaghetti target) are handled explicitly,
+not by hidden data edits.
+
+Details: `docs/ARCHITECTURE.md`, `docs/EXPERIMENT_PROTOCOL.md`,
+`docs/MODEL_MATRIX.md`, `docs/LEARNED_BUNDLES.md`,
+`docs/UPSTREAM_AUDIT.md`.
