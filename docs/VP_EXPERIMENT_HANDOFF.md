@@ -676,6 +676,19 @@ completed D=30 trainings was only about 31--34%, which motivated the
 pre-fixed 3-lane cell multiplexing without changing the batch of an individual
 model. These measurements are an engineering diagnostic, not a benchmark result.
 
+The third attempt, task 9113, brought up all 24 canary workers, but also did not pass the
+canary and did not launch the full DAG. After 12 final and 12 incomplete cell directories,
+the reference grid gave an upper point computed through the VP roundtrip equal to
+`64.00000000000001`; the strict affine-FM checkpoint rejected it as lying outside the
+declared support `[1/256, 64]`. The same floating-point error arose in
+the adaptive extension of the supervised grid on both boundaries. The fix
+canonicalizes only the values created by the runner that deviated by at most
+four adjacent representable numbers, to the exact endpoints before prediction and
+saving provenance. A farther excursion, a non-canonical saved grid,
+duplicates and an order violation are still rejected. The range, the number of points,
+the selector and the training budget are unchanged. The root of task 9113 is not reused:
+the fixed commit requires a new identity and a new task-specific root.
+
 This is a description of the implementation, not a claim of a successful full result.
 Scientific numbers become admissible only after the canary PASS, completion of all
 429 trainings and strict validation of the campaign manifest, input inventory, aggregates
