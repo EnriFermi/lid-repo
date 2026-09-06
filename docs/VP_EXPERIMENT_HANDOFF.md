@@ -646,20 +646,35 @@ As of 6 September 2026 the code fixes the following separate pipeline:
    the pointwise FLIPD Kneedle with an ambient-dimension fallback. E1/E5 use
    the target-free reference-mean Kneedle; the absence of an interior knee seals
    `selection_failed` without a surrogate scale and without invented metrics.
-6. One 8-H100 cell-DAG launches one independent worker per GPU. Before the
-   remaining cells, a data gate and eight full-size production
-   canary cells are mandatory (VP, VE, one posterior FM and NF at D=30 and Arrows D=3072). These
-   eight cells are included in the 429 and then reused, not trained again.
+6. One 8-H100 cell-DAG launches 24 independent logical workers: three
+   independent trainings with a scientific batch of 256 on each physical H100.
+   This is multiplexing of different cells, not an increase of the batch of an individual model and not
+   a change of the budget of 8192000 presentations. Before the remaining cells, a
+   data gate and 24 full-size production canary cells are mandatory: eight quality cells
+   (VP, VE, one posterior FM and NF at D=30 and Arrows D=3072) plus 16 real
+   companion cells at D=30/256/784/1024. All 24 are included in the 429 and are directly
+   reused by the full DAG; after the canary PASS, 405 trainings remain.
 7. For FM cells with ambient dimension at most 64, the exact trace and the
    empirical oracle are kept. For D=256/784/1024/3072 a separately named
    Hutchinson-16/64 prefix-stability check is applied, without claiming exact/oracle.
 8. Evaluation is performed and the checkpoint is deleted inside each cell before the seal.
    In the full DAG, the stable incomplete directory and the progress checkpoint provide
-   deterministic resume. The canary is deliberately stricter: an unsealed training with an
-   existing progress checkpoint cannot attest the full 0→32000 ETA and
-   requires a new task-specific root with a repeated full measurement; already
-   sealed canary cells remain reusable. Comet is disabled for v2 by
-   default.
+   deterministic resume. The canary is deliberately stricter: while the PASS report is absent,
+   the presence of any of the 24 final/incomplete cells requires a new task-specific root.
+   Otherwise reuse could falsely understate the wall time and distort the GPU telemetry. After the
+   PASS report the full DAG validates the identities and artifacts of all 24 cells and
+   reuses them. Comet is disabled for v2 by default.
+
+The first two operational attempts produced no scientific rows. Task 9093 stopped at
+Hydra composition before training. Task 9098 launched eight quality trainings, but the
+canary incorrectly interpreted the output of the VE `x0`-denoiser as a score and applied the
+score-to-denoiser transformation again. When the predicted
+`x0` is used directly, the same checkpoint passes the reconstruction gate; the fix is pinned by a
+unit test. No cell of task 9098 was sealed, so its partial outputs
+are not reused. At the same time, the measured mean utilization for the three
+completed D=30 trainings was only about 31--34%, which motivated the
+pre-fixed 3-lane cell multiplexing without changing the batch of an individual
+model. These measurements are an engineering diagnostic, not a benchmark result.
 
 This is a description of the implementation, not a claim of a successful full result.
 Scientific numbers become admissible only after the canary PASS, completion of all
