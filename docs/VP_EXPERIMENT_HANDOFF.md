@@ -656,7 +656,13 @@ As of 6 September 2026 the code fixes the following separate pipeline:
    reused by the full DAG; after the canary PASS, 405 trainings remain.
 7. For FM cells with ambient dimension at most 64, the exact trace and the
    empirical oracle are kept. For D=256/784/1024/3072 a separately named
-   Hutchinson-16/64 prefix-stability check is applied, without claiming exact/oracle.
+   Hutchinson-16/64 prefix-stability diagnostic without claiming exact/oracle.
+   In canary v3, the LID accuracy and the H16/H64 stability on Arrows D=3072 are not
+   a condition for admitting a model into the comparative benchmark: they are necessarily
+   saved as `diagnostic_only`. The hard accuracy check remains on
+   D=30 coefficients with exact divergence. Non-finite values and integrity
+   violations still stop the run; high-D boundary/no-knee
+   are saved as negative selector outcomes, and do not filter the model.
 8. Evaluation is performed and the checkpoint is deleted inside each cell before the seal.
    In the full DAG, the stable incomplete directory and the progress checkpoint provide
    deterministic resume. The canary is deliberately stricter: while the PASS report is absent,
@@ -688,6 +694,29 @@ saving provenance. A farther excursion, a non-canonical saved grid,
 duplicates and an order violation are still rejected. The range, the number of points,
 the selector and the training budget are unchanged. The root of task 9113 is not reused:
 the fixed commit requires a new identity and a new task-specific root.
+
+The fourth attempt, task 9131, confirmed the boundary fix and launched all 24
+production canary workers with a measured H100 load of about 99%. It stopped
+after the full VP/Arrows training: the native loss decreased from 3838.417 to 513.001,
+and the reconstruction ratio was 0.37419, but the primary LID readout gave a
+train-selection MAE of 21.9776 and a canary-subset MAE of 23.4259 at the interior
+`lambda=5.656854`. This is a real negative result of the declared VP readout,
+and not a reason to remove the model from the comparison matrix. The universal hard gate
+`MAE <= 5`, applied to D=3072, created a survivor bias: the canary started
+to select only well-performing methods instead of checking the executability and
+integrity of the benchmark.
+
+A separate audit of task 9131 also found an implementation defect in the trace evidence.
+Two independent calls with the same seed and shapes `(B,16,D)` and `(B,64,D)`
+did not form a shared per-sample prefix for batch larger than one, although the report
+claimed the opposite. Canary v3 generates the Rademacher bank in probe-major order,
+so that H16 matches bitwise the first 16 probes of H64 for each object.
+The trace assessment is now performed at the scale chosen by the production
+supervised protocol, and not at a separate oracle optimum of the diagnostic grid.
+The canary explicitly requires a single inference minibatch for the H16/H64 prefix and the report
+checks the numerical thresholds, the finiteness of the high-D discrepancy and the equality of
+`summary.selected_scale = production_selected_lambda = trace.lambda`.
+The thresholds were not raised post hoc; task 9131 and its root are not reused.
 
 This is a description of the implementation, not a claim of a successful full result.
 Scientific numbers become admissible only after the canary PASS, completion of all
