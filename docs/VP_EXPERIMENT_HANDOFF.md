@@ -16,9 +16,9 @@ run with a separate scientific identity is needed.
 
 Addition by the author's decision: in the new campaign we keep **both diffusion
 rows, VP and VE**. On known-LID data we publish two protocols from one checkpoint:
-supervised validation-MAE selection and label-free Kneedle from the available
-FLIPD code. Neither the additional VE row nor the second selector is wired
-into the full runner yet; the specification for implementing them is recorded below.
+supervised held-out-train MAE selection and label-free Kneedle from the available
+FLIPD code. These variants are wired into a separate versioned v2 runner; below
+its scientific contract and the limits of interpretation are recorded.
 
 What is already in this change:
 
@@ -34,9 +34,18 @@ What is already in this change:
 - `datasets/vp_pilot.py` contains only two portable pilot fixtures;
   the old local `ve_*` scripts are not needed to launch the new pilot.
 
-Neither the full benchmark nor a run on the remote machine has been performed here.
-The full-run settings below are instructions for the next agent; they are not yet
-wired into `global_campaign.py`. The historical production configs are unchanged.
+The full v2 benchmark is not yet complete in this commit. The implementation is placed in
+`experiments/global_campaign_v2.py`, `experiments/global_parallel_v2.py` and
+`experiments/v2_canary.py`; the historical v1 runner and its sealed results
+are not renamed and not overwritten.
+
+The numerical rows verified in the pilot report below should be considered only
+a historical diagnostic. In the delivered commit, three producing-source SHAs from
+`docs/results/vp_pilot_20260905.json` do not match the files of the same Git tree:
+`models/vp_baseline.py`, `models/training.py` and
+`experiments/vp_baseline_pilot.py`; one more listed source file is missing.
+Therefore the JSON and PNG are not a provenance-valid result of the new v2
+run and are not used as its input or acceptance evidence.
 
 ## 1. Data and splits
 
@@ -616,20 +625,108 @@ We pass to Git the code, YAML, this document, a small JSON report and the PNG.
 Large training artifacts/checkpoints stay in the ignored `artifacts/`;
 a colleague can repeat the pilot with the commands given.
 
-## 9. What the next agent needs to implement
+## 9. Status of the v2 production implementation
 
-1. Connect a separate VP family to the trainer/checkpoint/primitive adapter,
-   reusing the verified formulas; in the new versioned campaign config
-   also keep VE with the updated shared budget/backbone/train support.
-2. A shared reduced bottleneck backbone for vector fields, NF width by parameter
-   count; do not change the scientific targets and the already matched FM losses.
-3. A fixed-steps/examples budget without early stopping; full deterministic
-   resume and both counters of total/selected-checkpoint exposure.
-4. A shared lambda grid, a mandatory check of all queries against the checkpoint support
-   and bounded extension; two known-LID protocols A/B from the same checkpoints,
-   an E1/E5 reference selector without access to behavioural targets.
-5. An image-space canary and a check of trace/learning quality before the full matrix.
-6. Leave the old numbers to the old campaign; collect every new result afresh.
+As of 6 September 2026 the code fixes the following separate pipeline:
+
+1. The matrix contains 11 physical variants and 39 cells per variant:
+   35 canonical and 4 generated E3/E4, 429 independent trainings in total.
+2. All vector-field families use the bottleneck
+   `[1024, 512, 256, 256, 128, 128]`; the width of the conditional RealNVP is chosen
+   deterministically by ambient dimension with a 10% tolerance in parameter count.
+3. The budget is 32000 optimizer steps at batch 256 without early stopping.
+   VP uses AdamW, `lr=1e-4`, `weight_decay=0.01`, a 500-step warmup and
+   cosine decay; the other families keep their declared native loss and
+   use `lr=2e-4`, `weight_decay=1e-6`.
+4. The support of the physical lambda is shared: `[1/256, 64]`. For NF the training epsilon
+   is extended by exactly `exp(±0.1)`, so that the five-point OLS5 stencil stays
+   inside the support even at the extreme evaluation points; this does not extend the range
+   of scale selection.
+5. Known-LID keeps the supervised held-out-train selector and the exact port of
+   the pointwise FLIPD Kneedle with an ambient-dimension fallback. E1/E5 use
+   the target-free reference-mean Kneedle; the absence of an interior knee seals
+   `selection_failed` without a surrogate scale and without invented metrics.
+6. One 8-H100 cell-DAG launches one independent worker per GPU. Before the
+   remaining cells, a data gate and eight full-size production
+   canary cells are mandatory (VP, VE, one posterior FM and NF at D=30 and Arrows D=3072). These
+   eight cells are included in the 429 and then reused, not trained again.
+7. For FM cells with ambient dimension at most 64, the exact trace and the
+   empirical oracle are kept. For D=256/784/1024/3072 a separately named
+   Hutchinson-16/64 prefix-stability check is applied, without claiming exact/oracle.
+8. Evaluation is performed and the checkpoint is deleted inside each cell before the seal.
+   In the full DAG, the stable incomplete directory and the progress checkpoint provide
+   deterministic resume. The canary is deliberately stricter: an unsealed training with an
+   existing progress checkpoint cannot attest the full 0→32000 ETA and
+   requires a new task-specific root with a repeated full measurement; already
+   sealed canary cells remain reusable. Comet is disabled for v2 by
+   default.
+
+This is a description of the implementation, not a claim of a successful full result.
+Scientific numbers become admissible only after the canary PASS, completion of all
+429 trainings and strict validation of the campaign manifest, input inventory, aggregates
+and the single CSV table. The old v1 result remains a separate immutable
+campaign.
+
+### Operational order of a single production run
+
+The launch is done from a clean checkout of the pinned commit. First, in the same
+task-specific root, the input inventory and reproducible identities are prepared:
+
+```bash
+export LID_V2_JOB_ROOT=/absolute/task-specific/root
+export LID_V2_CANARY_OUTPUT_ROOT="${LID_V2_JOB_ROOT}/campaign"
+export PYTHONDONTWRITEBYTECODE=1
+python - <<'PY'
+import os
+from pathlib import Path
+from experiments.global_parallel_v2 import prepare_global_v2_campaign
+
+prepared = prepare_global_v2_campaign(
+    root=Path.cwd(), output_root=Path(os.environ["LID_V2_CANARY_OUTPUT_ROOT"])
+)
+for name in (
+    "campaign_identity", "config_sha", "input_inventory_sha", "source_sha"
+):
+    print(name, getattr(prepared, name))
+print("campaign_root", prepared.campaign_root)
+PY
+```
+
+Then the Arrows bundle is created by a separate CPU preflight:
+
+```bash
+python -m experiments.v2_canary --data-gate-only \
+  --output-dir "${LID_V2_JOB_ROOT}/arrows_data_gate"
+```
+
+One must open the generated `arrows_contact_sheet.png`, check that it is
+indeed the canonical Arrows split and the expected preprocessing, and only
+after the human check sign the gate:
+
+```bash
+python -m experiments.v2_canary \
+  --approve-arrows-gate "${LID_V2_JOB_ROOT}/arrows_data_gate/arrows_gate.json" \
+  --reviewer <reviewer-id> --reviewed-at <UTC-ISO-8601>
+```
+
+The command returns the exact path of `arrows_gate_reviewed.json`; it is this file,
+and not the unsigned `arrows_gate.json`, that is passed to the launcher.
+
+Before the job, the exact values of `LID_V2_EXPECTED_COMMIT`,
+`LID_V2_EXPECTED_GIT_TREE_SHA256`, `LID_V2_EXPECTED_ARCHIVE_SHA256`,
+`LID_V2_EXPECTED_CAMPAIGN_IDENTITY`,
+`LID_V2_EXPECTED_CAMPAIGN_CONFIG_SHA256`,
+`LID_V2_EXPECTED_INPUT_INVENTORY_SHA256`,
+`LID_V2_EXPECTED_DECLARED_SOURCE_SHA256` and the path
+`LID_V2_ARROWS_REVIEWED_GATE` are fixed. After that a single CloudBot job executes only:
+
+```bash
+bash scripts/run_v2_full_job.sh
+```
+
+The launcher first runs `experiments.v2_canary`, and starts the full DAG only after a
+valid `canary_report.json`. The submit must not be repeated on an ambiguous
+CloudBot response: first the task list and the exact task id are checked.
 
 ## Sources and limits of reproduction
 
