@@ -324,6 +324,15 @@ Fixed examples-seen separates a shortage of unique data from a shortage of updat
 
 ### What to count as sufficient quality before the full launch
 
+**Change by the direct decision of the author, 2026-09-07:** the following list is kept
+as a historical recommendation for analyzing training, not as an admission of a model into the
+benchmark. Canary v5 records quality at any dimension without blocking the
+full matrix: native loss, reconstruction, MAE, NF/Gaussian and trace agreement
+are diagnostics. The arbitrary thresholds 10%, 50%, MAE 5, etc. were added
+during implementation, and not taken from the upstream benchmark. Low utilization and a high
+ETA also do not stop the job. Only correctness and integrity errors
+block; a weak result cannot be excluded from the comparison.
+
 Check VP and at least one FM on one analytic coefficient set and
 one IDR image set, and NF on the same image set. Do not run a seed sweep.
 
@@ -637,7 +646,7 @@ As of 7 September 2026 the code fixes the following separate pipeline:
 3. At the author's request after task 9138, the budget was increased from 32000 to 128000
    optimizer steps at batch 256 without early stopping (32768000 presentations).
    The checkpoint with the minimum native loss on the held-out train-selection is evaluated.
-   Canary v4 saves `convergence_status`, tail improvement and the threshold;
+   Canary v5 saves `convergence_status`, tail improvement and the threshold;
    the absence of a plateau by itself no longer blocks the result. The budget is finite:
    `still_improving_at_budget` cannot be called proven convergence. This is a new
    protocol and a new campaign identity; the old 32000-step pilot/canary timings
@@ -664,10 +673,10 @@ As of 7 September 2026 the code fixes the following separate pipeline:
 7. For FM cells with ambient dimension at most 64, the exact trace and the
    empirical oracle are kept. For D=256/784/1024/3072 a separately named
    Hutchinson-16/64 prefix-stability diagnostic without claiming exact/oracle.
-   In canary v4, the LID accuracy and the H16/H64 stability on Arrows D=3072 are not
+   In canary v5, the LID accuracy and the H16/H64 stability at any dimension are not
    a condition for admitting a model into the comparative benchmark: they are necessarily
-   saved as `diagnostic_only`. The hard accuracy check remains on
-   D=30 coefficients with exact divergence. Non-finite values and integrity
+   saved as `diagnostic_only`, including D=30 coefficients with exact
+   divergence. Non-finite values and violations
    violations still stop the run; high-D boundary/no-knee
    are saved as negative selector outcomes, and do not filter the model.
 8. Evaluation is performed and the checkpoint is deleted inside each cell before the seal.
