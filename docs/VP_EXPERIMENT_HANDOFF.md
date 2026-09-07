@@ -627,14 +627,21 @@ a colleague can repeat the pilot with the commands given.
 
 ## 9. Status of the v2 production implementation
 
-As of 6 September 2026 the code fixes the following separate pipeline:
+As of 7 September 2026 the code fixes the following separate pipeline:
 
 1. The matrix contains 11 physical variants and 39 cells per variant:
    35 canonical and 4 generated E3/E4, 429 independent trainings in total.
 2. All vector-field families use the bottleneck
    `[1024, 512, 256, 256, 128, 128]`; the width of the conditional RealNVP is chosen
    deterministically by ambient dimension with a 10% tolerance in parameter count.
-3. The budget is 32000 optimizer steps at batch 256 without early stopping.
+3. At the author's request after task 9138, the budget was increased from 32000 to 128000
+   optimizer steps at batch 256 without early stopping (32768000 presentations).
+   The checkpoint with the minimum native loss on the held-out train-selection is evaluated.
+   Canary v4 saves `convergence_status`, tail improvement and the threshold;
+   the absence of a plateau by itself no longer blocks the result. The budget is finite:
+   `still_improving_at_budget` cannot be called proven convergence. This is a new
+   protocol and a new campaign identity; the old 32000-step pilot/canary timings
+   are not used as evidence for the new training.
    VP uses AdamW, `lr=1e-4`, `weight_decay=0.01`, a 500-step warmup and
    cosine decay; the other families keep their declared native loss and
    use `lr=2e-4`, `weight_decay=1e-6`.
@@ -649,7 +656,7 @@ As of 6 September 2026 the code fixes the following separate pipeline:
 6. One 8-H100 cell-DAG launches 24 independent logical workers: three
    independent trainings with a scientific batch of 256 on each physical H100.
    This is multiplexing of different cells, not an increase of the batch of an individual model and not
-   a change of the budget of 8192000 presentations. Before the remaining cells, a
+   a change of the batch of an individual model. Before the remaining cells,
    data gate and 24 full-size production canary cells are mandatory: eight quality cells
    (VP, VE, one posterior FM and NF at D=30 and Arrows D=3072) plus 16 real
    companion cells at D=30/256/784/1024. All 24 are included in the 429 and are directly
@@ -657,7 +664,7 @@ As of 6 September 2026 the code fixes the following separate pipeline:
 7. For FM cells with ambient dimension at most 64, the exact trace and the
    empirical oracle are kept. For D=256/784/1024/3072 a separately named
    Hutchinson-16/64 prefix-stability diagnostic without claiming exact/oracle.
-   In canary v3, the LID accuracy and the H16/H64 stability on Arrows D=3072 are not
+   In canary v4, the LID accuracy and the H16/H64 stability on Arrows D=3072 are not
    a condition for admitting a model into the comparative benchmark: they are necessarily
    saved as `diagnostic_only`. The hard accuracy check remains on
    D=30 coefficients with exact divergence. Non-finite values and integrity
