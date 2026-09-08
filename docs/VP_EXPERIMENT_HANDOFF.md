@@ -814,6 +814,14 @@ the difference between the original and the new source SHA is saved; this is not
 reuse after changes to models, data or the scientific protocol. The final
 CSV/aggregate remain single for the whole matrix, without separate FM/NF follow-ups.
 
+Task 9326 passed the GPU replay of the original failed checkpoint, but terminated before
+training because of a race in the preflight: a worker that had already reported with exit 0 was erroneously
+considered failed during a pause in the report queue. The maintenance includes a fix of
+this coordination: up to 300 seconds for all 24 exact reports, immediate failure on
+nonzero exit, and the previous failure on a missing or incorrectly linked report.
+The check of the worker pool is not weakened: unlike one-shot probe workers,
+the training workers must stay alive until the coordinator's shutdown command.
+
 - [Benchmark, Appendix F and Sections 3.7–3.9](https://proceedings.iclr.cc/paper_files/paper/2026/file/286888e6329c0af52777830ce2af00a5-Paper-Conference.pdf).
 - [Data repository LID-Benchmarks](https://github.com/DominikFilipiak/LID-Benchmarks),
   pinned revision `2dcb8e41015f53413ff1ddd049bb006c81a5df52`.
