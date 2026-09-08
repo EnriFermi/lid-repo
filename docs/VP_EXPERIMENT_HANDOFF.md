@@ -803,6 +803,17 @@ CloudBot response: first the task list and the exact task id are checked.
 
 ## Sources and limits of reproduction
 
+Exception for diagnostic-only maintenance after task 9201: the variable
+`LID_V2_RESUME_FROM` points to its full campaign root. The same launcher
+checks the unchanged source-input/config bindings, copies exactly the 147 fully
+verified sealed cells together with the original canary evidence, repeats the
+diagnostic on the saved failed-cell checkpoint and checks the 24 GPU workers.
+Then the remaining part of the single 429-cell DAG is executed. The old root is not
+changed. In `state/resume_lineage.json` and the final `campaign.json`
+the difference between the original and the new source SHA is saved; this is not a general bypass for
+reuse after changes to models, data or the scientific protocol. The final
+CSV/aggregate remain single for the whole matrix, without separate FM/NF follow-ups.
+
 - [Benchmark, Appendix F and Sections 3.7–3.9](https://proceedings.iclr.cc/paper_files/paper/2026/file/286888e6329c0af52777830ce2af00a5-Paper-Conference.pdf).
 - [Data repository LID-Benchmarks](https://github.com/DominikFilipiak/LID-Benchmarks),
   pinned revision `2dcb8e41015f53413ff1ddd049bb006c81a5df52`.
