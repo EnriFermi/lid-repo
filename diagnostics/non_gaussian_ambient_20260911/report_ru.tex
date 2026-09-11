@@ -45,7 +45,9 @@ observation, and $b(Y,\lambda)$ the predicted posterior mean of the clean point.
 $\lambda$ is the RMS of the noise per ambient coordinate. For t-Flow, $Z$ has a
 radial Student-t kernel with $\nu=5$; PFGM++ has an extra dimension 128,
 i.e. Student-t $\nu=128$. One chi-square denominator is shared across all
-coordinates of the object. The tails are fixed for all tasks; the noise is not clipped.
+coordinates of the object: $Z=G\sqrt{(\nu-2)/S}$, where $G\sim\mathcal N(0,I_N)$,
+$S\sim\chi^2_\nu$ are independent. This way each coordinate has variance 1.
+The tails are fixed for all tasks; the noise is not clipped.
 These are two native methods of one kernel family, not two unrelated families.
 
 t-Flow keeps the uniform native time and noise MSE, PFGM++ keeps the native
@@ -60,7 +62,9 @@ restricted to a common grid via the inverse CDF. This is not a kernel-only causa
 
 The LID estimate is the scalar $\R(y,\lambda)=\operatorname{tr}D_y b(y,\lambda)$.
 For the native t-Flow velocity this is $Nt+t(1-t)\operatorname{div}v$, for PFGM++ ---
-$N-r\operatorname{div}u$, where $N$ is the full input dimension. The Gaussian
+$N-r\operatorname{div}u$, where $N$ is the full input dimension.
+The divergence of the velocity $v$ is taken with respect to the native state $tY$, and the divergence of the
+radial field $u$ with respect to $Y$ at fixed $r$. The Gaussian
 displacement-squared term is not applied to these non-Gaussian kernels.
 The vector benchmark differentiates all 30 coordinates exactly; the image benchmark
 uses 64 full Rademacher Hutchinson probes. A separate check on 32
@@ -71,6 +75,9 @@ One scale is chosen by minimizing $\operatorname{mean}_i|\R_i-d_i|$ on 1000
 source-train holdout objects, over the shared 29 candidates from $1/256$ to 64.
 After fixing the weights and the scale, test is computed. The main pointwise Kneedle
 uses the same 29 candidates without LID labels. Boundaries and fallback are kept.
+This canonical test has already been used in previous experiments;
+no claim is made of a new blind confirmatory set. The recipe of the current eight
+trainings was fixed before they were launched, without parameter tuning on their test answers.
 
 The control without a learned nonlinear correction gives
 $b_0(y,\lambda)=y/(1+\lambda^2)$ and $\R_0=N/(1+\lambda^2)$.
