@@ -1,7 +1,7 @@
 # Common comparison protocol
 
-The current protocol `full_ambient_shared_stock8_retained_nf_v7` implements
-the author's decisions of 11 September: a shared image U-Net of width8, the retained image NF
+The current protocol `full_primary_shared_selection_matched_nf_v8` implements
+the author's decisions of 11 September: a shared image U-Net of width8, a reduced image NF
 and the full data space. No presented coordinate is removed
 a fitted projection. The architecture rule depends on the data representation
 and applies to all methods on it. The earlier projected results are excluded
@@ -13,23 +13,24 @@ dependencies installed. The new protocol does not change the reproducible old de
 | Data | Twelve vector interfaces | NF |
 |---|---|---|
 | Full presented coefficients | One spectral residual core width512; all input and output coordinates are trainable, only the scalar fit normalization and schedule scaling | Invertible RealNVP over the whole ambient dimension, without an analytic normal complement |
-| All images, including PCA renders, Arrows and Fashion-MNIST | One U-Net width8 and a shared Gaussian-tail parametrization, without pixel projection | The retained image RealNVP with eight U-Net conditioners of fixed width9 |
+| All images, including PCA renders, Arrows and Fashion-MNIST | One U-Net width8 and a shared Gaussian-tail parametrization, without pixel projection | Image RealNVP with two U-Net conditioners of width4; capacity chosen only by the parameter count |
 
 In the NF, the U-Net is the conditioner of the invertible coupling layers. The NF itself remains an exactly
 normalized density with an inverse map and a full Jacobian determinant.
 This is not the same generative architecture as diffusion. On RGB Arrows the shared
-field U-Net has 98195 parameters, the retained NF 908928. On single-channel
-images these are 97905 and 905008. The image NF is explicitly exempted from capacity matching:
-narrowing the shared field does not change its conditioners. This is a decision to keep the baseline,
-not a claim of an equal number of parameters or computations.
+field U-Net has 98195 parameters, the NF 106452. On single-channel
+images these are 97905 and 106012. For the image NF only the declared
+widths and even numbers of coupling layers are enumerated, minimizing the parameter-count mismatch.
+Quality on fit/holdout/test does not enter this choice. The two layers use
+complementary checkerboard masks; every pixel can be transformed.
 For coefficients the capacity is determined by the full input dimension;
-the covariance and rank of the data are not estimated. Only for the vector NF the parameter
+the covariance and rank of the data are not estimated. For any NF the difference
 difference from the shared spectral core is limited to 10%.
 
 t-Flow and PFGM++ go through the same resolver as VE, VP, Gaussian RF, bridge
 and the other affine-FM interfaces. They have no separate choice of width, kernel
 class or number of blocks. The native kernels/losses remain the definition of the method.
-Version7 applies to new runs; the previously measured128k results of the new
+Version8 applies to new runs; the previously measured128k results of the new
 models belong to producing b90a2b7/v6 with image width32. Their weights and numbers
 do not become width8 results after a configuration change.
 
@@ -38,14 +39,18 @@ weight decay1e-6, gradient clipping1 and float32 without TF32. The pairs Z,−Z 
 computed examples, that is 128 distinct clean observations per step. The last
 8000 updates use cosine decay to 1% LR and EMA0.999. **VP also uses
 this shared recipe**, without the former exceptions for clipping, cosine and EMA.
-The native targets, loss weights and time/noise distributions are kept:
-these are definitions of the compared methods, not backbone settings. The number of updates
+The existing targets, loss weights and time/noise distributions are kept.
+In this case VE, the Gaussian bridge and the six affine-FM interfaces in the current
+canonical posterior parametrization reduce to a single training problem.
+Different scheduler names do not make them independent training baselines.
+The exact explanation and the check of the loss/gradients: `docs/BENCHMARK_FULL_CONTRACT.md`.
+The updates are equal
 and examples is equal; FLOPs equality is not claimed, and the actual time is recorded.
 
 Fit/holdout are chosen by a single source-train splitmix64 seed0 rule. All methods
 see the same objects and use only fit for normalization. The weights are chosen by
 the minimum native holdout loss, with the same checking frequency and access to
-the raw/EMA states. The Known-LID λ is chosen by the minimum holdout MAE over all29
+the raw/EMA states. The Known-LID λ is chosen by the minimum Full holdout MAE over all29
 candidates λ=2^(k/2), k=−16,…,12: from1/256 to64. The main pointwise Kneedle
 receives exactly the same candidate array for every method. For vector data the
 the trace is exact over all ambient coordinates for all methods;
@@ -74,8 +79,8 @@ automatic-selection rules and the selected supervised λ are frozen.
 | `kneedle_common_grid` | Main automatic Kneedle; reference-VP-time coordinate | 29 half-steps of log2 λ from1/256 to64 |
 | `supervised_common_grid` | Main MAE minimum on the source-train holdout; frozen before test | The same 29 candidates |
 
-The main row `metrics.full`, `metrics.response` for the new non-Gaussian methods
-or `metrics.ols5` uses the full29-grid
+The main row `metrics.full` for all twelve fields, including t-Flow/PFGM++,
+or NF `metrics.ols5` (density derivative) uses the full29-grid
 supervised selection. The main automatic result is explicitly exported to
 `automatic_metrics`; these are the same numbers as in `diagnostic_metrics.kneedle_common_grid`,
 not an additional independent method. The frozen measurement plan sets
@@ -109,13 +114,16 @@ This is a check of artifact consistency, not a proof of training quality.
 
 ### Full export of measurements
 
-The executable protocol `dataset_routed_native_comparison_outputs_v4` adds
-E1/E5 accounting and additional readouts; the training and selection rules of v3 are kept.
-For native RF, bridge and the six affine-FM interfaces `response` is computed on the same
-checkpoint and at the scale selected for `full`. This is a dependent additional readout,
-not yet another model; there is no separate λ tuning for it. The automatic Kneedle
-still evaluates the main full/OLS5 readout. The NF additionally stores
-the exact derivative, as before.
+All twelve fields store `full` and an additional `response` on a single
+checkpoint. The single shared selector receives Full: the minimum Full-MAE on
+holdout or Kneedle on the Full curve. Response repeats the scale chosen for Full;
+for pointwise Kneedle, its index for each query and the same
+ambient fallback when there is no knee. There is no separate selection by Response.
+The NF stores Full via OLS5 and the exact density derivative additionally.
+For t-Flow/PFGM++ Full uses the native Student formula with the derivative of the
+posterior with respect to log(lambda); the Gaussian squared-displacement formula
+does not apply to them. The formula and independent checks are given in
+`docs/BENCHMARK_FULL_CONTRACT.md`.
 
 In E1 `reference_metrics` stores the difference of the mean LID of the current and reference models
 on identical test data. `n_source_train` means the original number of training
@@ -125,9 +133,14 @@ saved. In E5, for each original row we compute
 `MAE_delta = mean(abs(d_i - expected_lid_delta))`. Averaging predictions before
 taking the absolute value is not allowed here. Class labels are saved, the number and
 order of query IDs and labels are checked; the copy of reference predictions is linked by hash to the receipt.
-Pair identity relies on the row order of the canonical archive: a match of
-repeated class labels does not by itself prove an image match.
-Use unmodified arrays from the verified canonical archive.
+Pair identity relies on the row order of the canonical archive: before
+using the split the runner cross-checks all loaded files against
+`input_manifest.json`. The manifest was obtained from the saved input inventory of rerun
+64ae8a405a42c248d14c, including its canonical/generated source-preflight receipts.
+Repeated class labels do not by themselves prove an image match.
+Even a permutation within a class changes the file hash and is now rejected.
+Generated E3/E4 is cross-checked against a separate frozen snapshot and is not called
+the canonical archive. Test files are checked only after λ is frozen.
 
 All reference metrics are recomputed before a cell is completed and during aggregation.
 The export contains the effective true-LID mean/min/max for known targets and does not
