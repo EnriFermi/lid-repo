@@ -5,9 +5,19 @@ Local Dimension: Diffusions, Flow Matching, Bridges, and Calibrated Normalizing
 Flows** and the benchmark suite **Why We Need New Benchmarks for Local Intrinsic Dimension
 Estimation** (ICLR 2026).
 
+## General protocol of the new comparison
+
+To re-compare all methods, use
+[the common run](configs/fair_comparison/README.md):
+`python -m experiments.fair_campaign`. The architecture is chosen by the data
+representation, all vector methods get the same backbone, and the NF gets an invertible
+architecture with a comparable number of parameters. The general training and selection rules
+are pinned in `configs/fair_comparison/protocol.yaml`. Old repair runs
+and historical tables are not mixed with the results of this protocol.
+
 ## Running via Hydra
 
-All experiment configurations are YAML and are composed only by Hydra. TOML remains
+The configurations of the historical campaigns below are YAML and are composed by Hydra. TOML remains
 only where it is the format of Python tooling (`pyproject.toml` and `uv.lock`), and not an
 experiment configuration.
 
