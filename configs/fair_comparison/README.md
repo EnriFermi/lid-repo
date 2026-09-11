@@ -44,6 +44,50 @@ Dependent E1/E5 cells must obtain the scale from the completed reference cell
 of the same method and protocol. They may not re-tune the scale on their own
 results. The absence of a knee is recorded as `selection_failed`.
 
+## Measurement fixes of 2026-09-11
+
+Version `dataset_routed_native_comparison_measurements_v2` keeps the architectures,
+the training and the main bounded-v2 selection of λ. It restores the pointwise Kneedle for Known-LID that was missing in the
+first shared runner and adds a separate
+diagnostic comparison on identical candidates. Before test is opened, the
+automatic-selection rules and the supervised selection on the shared grid are frozen.
+
+| Field `diagnostic_metrics` | Selection rule | Candidates |
+|---|---|---|
+| `kneedle_legacy` | Pointwise Kneedle without LID labels, exact parameters of the former FLIPD | 22 VP-times, physical λ≈0.210656–3.229097 |
+| `kneedle_common_grid` | The same rule and reference-VP-time coordinate | 29 half-steps of log2 λ from1/256 to64 |
+| `supervised_common_grid` | A single MAE minimum on the source-train holdout; frozen before test | The same 29 candidates |
+
+The main row `metrics.full` or `metrics.ols5` still uses bounded-v2.
+It may differ from `supervised_common_grid`: bounded-v2 extends only
+the side on which the initial grid won. Comparing the two Kneedle rows changes
+both the range and the grid density; it does not isolate only the range width.
+A grid modification does not prove that the found bend corresponds to the true LID.
+
+Kneedle0.8.6 is fixed; S1, convex/decreasing, online=false, interp1d.
+If no knee is found, the pointwise method returns the ambient dimension, like the former
+baseline. MAE includes all queries, including the fallback. `fallback_n` counts
+failures, `boundary_n` the knees found at the ends of the grid, `selected_lambda_counts`
+stores the distribution of selected scales. A boundary is not retroactively renamed to
+a failure. The full curves, indices and flags are saved in
+`test_scale_curves.npz`, the answers/targets/IDs in `test_predictions.npz`.
+
+For E1/E5 the former mean-Kneedle on50 candidates of the full range is kept;
+the narrow22-point grid does not apply to it. Before training a dependent cell,
+the reference artifacts, the validity of the scale and the identical budget are
+checked. A copy of the reference receipt is stored with its hash. A failure carries both reasons:
+`reference_selection_failed` and the original `reference_failure_reason`.
+A completed training with a selection failure remains a missing LID measurement:
+`measurement_status=selection_failed`, empty metrics. No default λ
+is substituted. Aggregation reports `coverage` for selected, scale_unresolved
+and selection_failed and returns `complete_with_selection_issues` if not all
+selections are successful and resolved with respect to the boundary.
+
+Before publishing `complete.json` the runner repeats the selection on the saved holdout,
+checks the identity of the frozen receipt and recomputes all metrics/pointwise
+decisions from the arrays. The aggregator repeats these checks and cross-checks the reference chains.
+This is a check of artifact consistency, not a proof of training quality.
+
 ## Commands
 
 Check all architecture routes without launching training:
@@ -86,10 +130,17 @@ selection/prediction receipts. It rejects old results, an incomplete
 matrix, duplicates and preflight. Results of earlier diagnostics do not become
 new results from a single configuration change: a real rerun is needed.
 
+Separately check the reproducibility of the measurements of a completed run, including an
+explicitly marked preflight:
+
+```bash
+python -m experiments.fair_campaign verify --receipt artifacts/fair/runs/example/complete.json
+```
+
 Checks of the new code:
 
 ```bash
-python -m pytest -q tests/unit/test_fair_comparison.py
+python -m pytest -q tests/unit/test_fair_comparison.py tests/unit/test_fair_measurements.py
 ```
 
 They check all routes, parameter matching, identical native
