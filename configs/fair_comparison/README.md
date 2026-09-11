@@ -63,7 +63,8 @@ automatic-selection rules and the selected supervised λ are frozen.
 | `kneedle_common_grid` | Main automatic Kneedle; reference-VP-time coordinate | 29 half-steps of log2 λ from1/256 to64 |
 | `supervised_common_grid` | Main MAE minimum on the source-train holdout; frozen before test | The same 29 candidates |
 
-The main row `metrics.full` or `metrics.ols5` uses the full29-grid
+The main row `metrics.full`, `metrics.response` for the new non-Gaussian methods
+or `metrics.ols5` uses the full29-grid
 supervised selection. The main automatic result is explicitly exported to
 `automatic_metrics`; these are the same numbers as in `diagnostic_metrics.kneedle_common_grid`,
 not an additional independent method. The frozen measurement plan sets
