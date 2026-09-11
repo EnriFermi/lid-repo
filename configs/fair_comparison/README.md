@@ -1,7 +1,8 @@
 # Common comparison protocol
 
-The current protocol `full_ambient_native_comparison_non_gaussian_v6` implements
-the author's decision of 11 September: no presented coordinate is removed by
+The current protocol `full_ambient_shared_stock8_retained_nf_v7` implements
+the author's decisions of 11 September: a shared image U-Net of width8, the retained image NF
+and the full data space. No presented coordinate is removed
 a fitted projection. The architecture rule depends on the data representation
 and applies to all methods on it. The earlier projected results are excluded
 from the paper, including from ablations; the old checkpoints are kept as history.
@@ -12,15 +13,25 @@ dependencies installed. The new protocol does not change the reproducible old de
 | Data | Twelve vector interfaces | NF |
 |---|---|---|
 | Full presented coefficients | One spectral residual core width512; all input and output coordinates are trainable, only the scalar fit normalization and schedule scaling | Invertible RealNVP over the whole ambient dimension, without an analytic normal complement |
-| All images, including PCA renders, Arrows and Fashion-MNIST | One U-Net width32 and a shared Gaussian-tail parametrization, without pixel projection | Invertible image RealNVP with eight U-Net conditioners; width chosen by the total parameter count |
+| All images, including PCA renders, Arrows and Fashion-MNIST | One U-Net width8 and a shared Gaussian-tail parametrization, without pixel projection | The retained image RealNVP with eight U-Net conditioners of fixed width9 |
 
 In the NF, the U-Net is the conditioner of the invertible coupling layers. The NF itself remains an exactly
 normalized density with an inverse map and a full Jacobian determinant.
 This is not the same generative architecture as diffusion. On RGB Arrows the shared
-vector U-Net has 893507 parameters, the NF 908928 (difference 1.73%). On single-channel
-images these are 892353 and 905008 (1.42%). The width choice does not use LID or MAE.
+field U-Net has 98195 parameters, the retained NF 908928. On single-channel
+images these are 97905 and 905008. The image NF is explicitly exempted from capacity matching:
+narrowing the shared field does not change its conditioners. This is a decision to keep the baseline,
+not a claim of an equal number of parameters or computations.
 For coefficients the capacity is determined by the full input dimension;
-the covariance and rank of the data are not estimated. The NF parameter difference is limited to 10%.
+the covariance and rank of the data are not estimated. Only for the vector NF the parameter
+difference from the shared spectral core is limited to 10%.
+
+t-Flow and PFGM++ go through the same resolver as VE, VP, Gaussian RF, bridge
+and the other affine-FM interfaces. They have no separate choice of width, kernel
+class or number of blocks. The native kernels/losses remain the definition of the method.
+Version7 applies to new runs; the previously measured128k results of the new
+models belong to producing b90a2b7/v6 with image width32. Their weights and numbers
+do not become width8 results after a configuration change.
 
 All methods share seed0, 128000 updates, batch256, AdamW2e-4,
 weight decay1e-6, gradient clipping1 and float32 without TF32. The pairs Z,−Z give 256

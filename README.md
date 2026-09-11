@@ -10,8 +10,11 @@ Estimation** (ICLR 2026).
 To re-compare all methods, use
 [the common run](configs/fair_comparison/README.md):
 `python -m experiments.fair_campaign`. The architecture is chosen by the data
-representation, all vector methods get the same backbone, and the NF gets an invertible
-architecture with a comparable number of parameters. The general training and selection rules
+data: twelve field interfaces, including t-Flow and PFGM++, use
+U-Net width8 on images and a spectral residual width512 on coefficients.
+The NF keeps an invertible architecture: its vector capacity is matched to the fields,
+and the image NF is separately pinned to eight U-Net conditioners of width9.
+The general training and selection rules
 are pinned in `configs/fair_comparison/protocol.yaml`. Old repair runs
 and historical tables are not mixed with the results of this protocol.
 
