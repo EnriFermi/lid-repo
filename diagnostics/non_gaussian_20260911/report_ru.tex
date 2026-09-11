@@ -31,7 +31,11 @@ Spiral. By the already adopted rule, both representations of these PCA datasets 
 a shared spectral residual backbone: width 512, four blocks, a covariance
 hull from the fit data. Its rank 3/2 means the rank of the linear hull of Exp/Spiral,
 not a substituted true LID. The new methods have exactly the same number of parameters
-as the Gaussian control on the corresponding data. The U-Net route was also
+as the Gaussian control on the corresponding data. This is explicit help to the model:
+before the network a fit-derived affine projection is applied, and the posterior is restricted to
+this hull. The comparison is fair within this shared rule, but does not test
+how the model itself learns the support in the full image space.
+The U-Net route was also
 checked by training, loading, and derivatives; the four PCA cells under study
 are not a check of U-Net quality on Arrows.
 
@@ -145,8 +149,9 @@ The last column is the paired query-bootstrap interval of the risk difference
 \input{results/denoising_table.tex}
 
 \section*{What the results allow us to conclude}
-Both methods are ready for a common benchmark campaign: all eight new models passed
-the declared MAE threshold, and the native formulas and saved measurements are verified.
+The integration of both methods passed verification in the described shared protocol with a linear hull
+given from the fit data: all eight new models passed the declared
+MAE threshold, and the native formulas and saved measurements are verified.
 On Exp the Gaussian $R$ is more accurate than both new methods: MAE 0.163 versus 0.349/0.326
 on coefficients and 0.174 versus 0.243/0.296 on renders (t-Flow/PFGM++).
 On Spiral the results are comparable: 0.213/0.221 versus 0.256 on coefficients
@@ -163,6 +168,10 @@ For t-Flow on the Spiral render the boundary scale 64 also remains. Its mean
 denoising risk decreased from 0.149 to 0.126, but the interval of the difference includes zero;
 a reliable denoising improvement in this row is not confirmed. There was no fitting of the tails,
 architecture, or scale on the already inspected test.
+The author's objection to the projection, recorded in the discussion of September 11,
+limits the use of these results: the quality after moving to the
+common ambient-space protocol will need to be measured anew. Technical
+U-Net support does not replace such a quality check.
 
 \section*{Correctness and reproducibility}
 We checked the radial noise law, the native loss, the exact conditional kernel,
