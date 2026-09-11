@@ -31,9 +31,10 @@ and examples is equal; FLOPs equality is not claimed, and the actual time is rec
 Fit/holdout are chosen by a single source-train splitmix64 seed0 rule. All methods
 see the same objects and use only fit for normalization. The weights are chosen by
 the minimum native holdout loss, with the same checking frequency and access to
-the raw/EMA states. The Known-LID λ is chosen by the former supervised bounded-v2
-rule on a single physical grid, without extra refinement for individual
-methods. For vector data the trace is exact in the trained wrapper for all methods;
+the raw/EMA states. The Known-LID λ is chosen by the minimum holdout MAE over all29
+candidates λ=2^(k/2), k=−16,…,12: from1/256 to64. The main pointwise Kneedle
+receives exactly the same candidate array for every method. For vector data the
+trace is exact in the trained wrapper for all methods;
 for images all use 64 identically specified Hutchinson probes. NF OLS5 remains
 a separate native readout, and the exact derivative in float64 is additionally saved.
 Test is opened only after the checkpoint/scale receipt is written and uses all
@@ -46,23 +47,26 @@ results. The absence of a knee is recorded as `selection_failed`.
 
 ## Measurement fixes of 2026-09-11
 
-Version `dataset_routed_native_comparison_measurements_v2` keeps the architectures,
-the training and the main bounded-v2 selection of λ. It restores the pointwise Kneedle for Known-LID that was missing in the
-first shared runner and adds a separate
-diagnostic comparison on identical candidates. Before test is opened, the
-automatic-selection rules and the supervised selection on the shared grid are frozen.
+Version `dataset_routed_native_comparison_common_grid_v3` keeps the architectures
+and the training. By the author's decision both main Known-LID selectors use
+the same29 candidates: supervised checks all of them by holdout MAE, Kneedle
+uses the curve without LID labels. The one-sided bounded-v2 extension is replaced by
+a full search on this fixed grid. Before test is opened, the
+automatic-selection rules and the selected supervised λ are frozen.
 
 | Field `diagnostic_metrics` | Selection rule | Candidates |
 |---|---|---|
-| `kneedle_legacy` | Pointwise Kneedle without LID labels, exact parameters of the former FLIPD | 22 VP-times, physical λ≈0.210656–3.229097 |
-| `kneedle_common_grid` | The same rule and reference-VP-time coordinate | 29 half-steps of log2 λ from1/256 to64 |
-| `supervised_common_grid` | A single MAE minimum on the source-train holdout; frozen before test | The same 29 candidates |
+| `kneedle_legacy` | Only historical reproduction of the former FLIPD | 22 VP-times, physical λ≈0.210656–3.229097 |
+| `kneedle_common_grid` | Main automatic Kneedle; reference-VP-time coordinate | 29 half-steps of log2 λ from1/256 to64 |
+| `supervised_common_grid` | Main MAE minimum on the source-train holdout; frozen before test | The same 29 candidates |
 
-The main row `metrics.full` or `metrics.ols5` still uses bounded-v2.
-It may differ from `supervised_common_grid`: bounded-v2 extends only
-the side on which the initial grid won. Comparing the two Kneedle rows changes
-both the range and the grid density; it does not isolate only the range width.
-A grid modification does not prove that the found bend corresponds to the true LID.
+The main row `metrics.full` or `metrics.ols5` uses the full29-grid
+supervised selection. The main automatic result is explicitly exported to
+`automatic_metrics`; these are the same numbers as in `diagnostic_metrics.kneedle_common_grid`,
+not an additional independent method. The frozen measurement plan sets
+`primary_automatic_metric=kneedle_common_grid`. The narrow grid is not substituted
+into the main result when the wide one performs poorly. Kneedle errors on the common
+grid are results of the method and do not block a fair comparison.
 
 Kneedle0.8.6 is fixed; S1, convex/decreasing, online=false, interp1d.
 If no knee is found, the pointwise method returns the ambient dimension, like the former
