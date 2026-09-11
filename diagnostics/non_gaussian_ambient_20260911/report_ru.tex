@@ -213,6 +213,9 @@ is used to measure the coordinates, while the full ambient normal error remains
 in the previous table. The final sampler ends at $\lambda=1/256$;
 this check by itself does not separate the network error from the loss of detail due to the
 nonzero final scale. It is not a new criterion for selecting weights.
+The JSON also stores these geometric errors at 512 and 1024 steps
+on the same first 64 noises: a small overall RMS of the sample difference does not substitute for
+checking the sensitive phase error.
 \input{results/fine_geometry_table.tex}
 \input{results/assessment.tex}
 
