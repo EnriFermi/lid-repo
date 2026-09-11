@@ -2,11 +2,11 @@
 
 This run combines the fixes for ordinary data and Arrows. The architecture rule
 depends on the data representation and applies to all methods on it.
-Full matrix: 39 representations × 11 native interfaces = 429 training runs.
+Full matrix: 39 representations × 13 native interfaces = 507 training runs.
 Commands are run from the source checkout with the upstream/train
 dependencies installed. The new protocol does not change the reproducible old defaults.
 
-| Data | Ten vector interfaces | NF |
+| Data | Twelve vector interfaces | NF |
 |---|---|---|
 | Coefficients and linearly rendered PCA sets | One spectral residual core, width512, identical fit-only covariance normalization | Invertible RealNVP in the same covariance wrapper; width set by the actual capacity of the shared core |
 | Spatial images: Arrows and Fashion-MNIST/transforms | One U-Net width32 and a shared Gaussian-tail parametrization | Invertible image RealNVP with eight U-Net conditioners; width chosen by the total parameter count |
@@ -137,7 +137,7 @@ All six scores are better when smaller. The main supervised and the main
 common-grid Kneedle are separated by explicit protocol IDs; E1/E5 in both tables use
 the same reference measurements. The old narrow Kneedle exists only in the detailed
 historical track. Generated E3/E4 are not mixed with the35 canonical cells.
-The tables contain all11 main interfaces and the additional dependent readouts;
+The tables contain all13 main interfaces and the additional dependent readouts;
 the selection of eight rows for the human edit of the manuscript is not performed automatically.
 
 A selection failure does not drop the cell from the mean: the whole corresponding score
@@ -163,7 +163,7 @@ CUDA_VISIBLE_DEVICES=0 python -m experiments.fair_campaign run \
   --output artifacts/fair/runs/vp_diffusion/e2_arrows_dataset
 ```
 
-The syntax is the same for all 11 variants listed in `matrix.json`.
+The syntax is the same for all 13 variants listed in `matrix.json`.
 For E3/E4 pass `--generated-root data/generated_benchmarks`. Launch
 independent cells on different GPUs; reference cells must finish before
 the dependent ones. For example, for E1 step2 one adds
@@ -198,9 +198,49 @@ python -m experiments.fair_campaign verify --receipt artifacts/fair/runs/example
 Checks of the new code:
 
 ```bash
-python -m pytest -q tests/unit/test_fair_comparison.py tests/unit/test_fair_measurements.py tests/unit/test_fair_outputs.py
+python -m pytest -q tests/unit/test_fair_comparison.py tests/unit/test_fair_measurements.py tests/unit/test_fair_outputs.py tests/unit/test_non_gaussian_fields.py
 ```
 
 They check all routes, parameter matching, identical native
 posterior/Jacobian after transformations, preservation of the Arrows VE/RF formulas and
 gradients, NF invertibility and agreement of the full determinant with autodifferentiation.
+
+## t-Flow and PFGM++
+
+Protocol `dataset_routed_native_comparison_non_gaussian_v5` adds the variants
+`t_flowmatching` and `pfgmpp` from `non_gaussian.yaml`. The old11 methods keep
+their targets, training, architectures and scales. For the new variants the syntax of
+`fair_campaign run` is the same, for example `--variant t_flowmatching`.
+
+Both kernels are **radial multivariate Student-t**, with a single shared chi-square
+denominator per object. For t-Flow nu5 is fixed, for PFGM++ the augmented dimension is128
+(equivalent to Student-t nu128). These are two native methods of the same kernel family.
+The tail parameters are not tuned on the dataset or LID.
+
+[t-Flow, Appendix B, Eq.164–166](https://arxiv.org/html/2410.14171v2) uses
+uniform native time and noise MSE.
+[PFGM++, Eq.4–6](https://proceedings.mlr.press/v202/xu23m/xu23m.pdf) uses
+the radial Poisson field and
+[EDM objective](https://github.com/Newbeeer/pfgmpp/blob/main/training/loss.py).
+Lognormal sigma is converted from sigma_data=.5 to the shared fit-RMS units sigma_data=1:
+mean=-1.2+log(2), std=1.2. The distribution is conditionally restricted to the shared support via
+inverse CDF; noise radii and tails are not clipped. The native sampling/loss are
+explicit differences between the methods; the comparison does not isolate only the kernel shape.
+
+The shared physical lambda means the RMS of the noise **per ambient coordinate**.
+Student scale sigma=lambda*sqrt((nu-2)/nu), PFGM radius r=lambda*sqrt(nu-2).
+The native t-Flow time equals k/(k+lambda), where k=sqrt(nu/(nu-2)). For the former
+Gaussian models lambda and both29-point grids do not change.
+
+With the covariance wrapper the observed normal component n is taken into account:
+the conditional active Student has df=nu+N-rank and RMS scale squared
+`((nu-2)*lambda^2 + ||n||^2)/(nu+N-rank-2)`. This is the exact conditional kernel, not
+a projection that discards the information of the Student-t noise. The spectral core and the number of
+parameters coincide with the shared Gaussian core; the U-Net receives the whole ambient input.
+
+The main readout of the new models is only `response=trace(Db)`, where b is the posterior
+mean. It equals `N*t+t*(1-t)*div(v)` for t-Flow and `N-r*div(u)` for PFGM++.
+Gaussian `full`, `fm_to_score` and the likelihood substitution are explicitly rejected.
+Holdout MAE and Kneedle choose the scale from this native response; the result is
+stored in `metrics.response`. A small MAE at the chosen scale does not by itself
+prove accuracy in the limit of lambda to zero.
