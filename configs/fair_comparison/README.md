@@ -47,7 +47,7 @@ results. The absence of a knee is recorded as `selection_failed`.
 
 ## Measurement fixes of 2026-09-11
 
-Version `dataset_routed_native_comparison_common_grid_v3` keeps the architectures
+Selection version `common_grid_v3` keeps the architectures
 and the training. By the author's decision both main Known-LID selectors use
 the same29 candidates: supervised checks all of them by holdout MAE, Kneedle
 uses the curve without LID labels. The one-sided bounded-v2 extension is replaced by
@@ -91,6 +91,60 @@ Before publishing `complete.json` the runner repeats the selection on the saved 
 checks the identity of the frozen receipt and recomputes all metrics/pointwise
 decisions from the arrays. The aggregator repeats these checks and cross-checks the reference chains.
 This is a check of artifact consistency, not a proof of training quality.
+
+### Full export of measurements
+
+The executable protocol `dataset_routed_native_comparison_outputs_v4` adds
+E1/E5 accounting and additional readouts; the training and selection rules of v3 are kept.
+For native RF, bridge and the six affine-FM interfaces `response` is computed on the same
+checkpoint and at the scale selected for `full`. This is a dependent additional readout,
+not yet another model; there is no separate λ tuning for it. The automatic Kneedle
+still evaluates the main full/OLS5 readout. The NF additionally stores
+the exact derivative, as before.
+
+In E1 `reference_metrics` stores the difference of the mean LID of the current and reference models
+on identical test data. `n_source_train` means the original number of training
+objects before the fit/holdout split; the sizes of the parts actually used are also
+saved. In E5, for each original row we compute
+`d_i = prediction_transformed_i - prediction_reference_i`, then
+`MAE_delta = mean(abs(d_i - expected_lid_delta))`. Averaging predictions before
+taking the absolute value is not allowed here. Class labels are saved, the number and
+order of query IDs and labels are checked; the copy of reference predictions is linked by hash to the receipt.
+Pair identity relies on the row order of the canonical archive: a match of
+repeated class labels does not by itself prove an image match.
+Use unmodified arrays from the verified canonical archive.
+
+All reference metrics are recomputed before a cell is completed and during aggregation.
+The export contains the effective true-LID mean/min/max for known targets and does not
+assign an absolute true LID to E1/E5. Precisely the absolute dimension is unknown;
+the expected changes of E5 are set by the transformation protocol.
+
+Aggregation creates a JSON, an adjacent `*.results.csv` with all measured cells
+and `*.scores.csv` with the six scores of the former table in long format:
+
+- Known-LID: the mean of `log(1 + MAE / abs(mean(true_LID)))` first over cells
+  within a suite, then equally over the five suites; the result is `exp(mean) - 1`.
+  Coefficients and dataset are separate, seven canonical cells each.
+- Arrows: a separate MAE against the nominal known targets.
+- E1: the trapezoidal integral of `log(1 + abs(mean_delta_error/reference_mean))`
+  over `log2(max(n_source_train)/n_source_train)`, divided by the interval length;
+  then `exp(value) - 1`. All13 conditions are used. If the reference mean is zero
+  the relative score is undefined: the numeric value is empty, the reason is explicit.
+- E5: `exp(mean(log(1 + MAE_delta))) - 1` separately for the four invariant and
+  the two dimension-increasing transformations, without the reference row.
+
+All six scores are better when smaller. The main supervised and the main
+common-grid Kneedle are separated by explicit protocol IDs; E1/E5 in both tables use
+the same reference measurements. The old narrow Kneedle exists only in the detailed
+historical track. Generated E3/E4 are not mixed with the35 canonical cells.
+The tables contain all11 main interfaces and the additional dependent readouts;
+the selection of eight rows for the human edit of the manuscript is not performed automatically.
+
+A selection failure does not drop the cell from the mean: the whole corresponding score
+gets `selection_failed` with no number. Incomplete coverage likewise gets no mean
+over the remaining cells. A boundary supervised selection remains a numeric result
+and is accounted for separately in `boundary_selected_cells`; the pointwise fallback is included
+in MAE, and its count is saved. The old `paper/unified_results.csv` is not replaced.
 
 ## Commands
 
@@ -144,7 +198,7 @@ python -m experiments.fair_campaign verify --receipt artifacts/fair/runs/example
 Checks of the new code:
 
 ```bash
-python -m pytest -q tests/unit/test_fair_comparison.py tests/unit/test_fair_measurements.py
+python -m pytest -q tests/unit/test_fair_comparison.py tests/unit/test_fair_measurements.py tests/unit/test_fair_outputs.py
 ```
 
 They check all routes, parameter matching, identical native
