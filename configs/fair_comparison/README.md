@@ -244,3 +244,13 @@ Gaussian `full`, `fm_to_score` and the likelihood substitution are explicitly re
 Holdout MAE and Kneedle choose the scale from this native response; the result is
 stored in `metrics.response`. A small MAE at the chosen scale does not by itself
 prove accuracy in the limit of lambda to zero.
+
+For a direct API call use
+`training.predict_lid(result, raw_query, lambda_rms, readout='response',
+divergence_backend='active_exact', trace_probes=0)` on covariance sets;
+it applies the saved normalization itself. For the new classes `model.forward(y, lambda)`
+returns the posterior mean in canonical normalized coordinates. The native
+velocity is available via `model.native_velocity(state, t)`, the radial field
+via `model.poisson_radial_field(y, r)`; these low-level methods also work
+in normalized coordinates. Their field cannot be obtained by simply renaming the
+posterior output of `forward` to velocity or score.
