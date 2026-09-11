@@ -138,11 +138,16 @@ The Student integral is computed as a Gamma mixture of continuous Gaussian integ
 including the derivative of the weights. The reference accounts for all ambient coordinates of the kernel.
 
 In the following table $\R_{\min}$ is the mean over these 32 points at
-$\lambda=1/256$. The last column is the mean of
+$\lambda=1/256$. The absolute-discrepancy column is the mean
 $|\R_{\rm model}-\R_{\rm exact}|$ at the selected scale, over the same points.
 For the image, the model here uses the exact full trace, to remove
 Monte Carlo error from the comparison with the reference. The discrepancy of the exact posterior
 of Spiral with LID 1 at a finite scale and the discrepancy of the network from the posterior are different errors.
+The last two columns keep the sign: $\overline\Delta_{\rm fit}$ is the mean
+$R_{\rm model}-R_{\rm exact}$, $\overline\Delta_{\rm scale}$ is the mean
+$R_{\rm exact}-d$. Their sum gives the mean signed LID error on these
+32 points. Opposite signs indicate a compensation of two errors;
+this is not a proof of a good posterior approximation.
 \input{results/oracle_table.tex}
 
 Additionally, 128 test objects are noised eight times each with the method's own
