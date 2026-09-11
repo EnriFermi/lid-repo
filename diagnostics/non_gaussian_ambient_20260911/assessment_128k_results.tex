@@ -1,0 +1,57 @@
+\section*{What is confirmed and what remains unresolved}
+The native implementations have been added, all eight full trainings are finished, and the original
+selections and test metrics are reproduced from the saved arrays. The checks of
+derivatives and the integrator pass. The maximum discrepancy of the full trace
+between float32 and float64 is $3.09\cdot10^{-4}$; against finite differences in
+float64 it is $3.54\cdot10^{-7}$. Repeated image probes barely change the MAE.
+These results confirm the numerical soundness of the implementation.
+
+The quality of the trained endpoint has not passed a separate check. On images
+at $\lambda=1/256$ the mean exact network trace is 65.2--352.4; the exact
+posterior at the same points gives 1.000--2.000 (in particular, 1.250 for PFGM++
+on Spiral). On coefficients the discrepancies are smaller, but persist. In particular,
+on Spiral the mean absolute discrepancy of PFGM++ from the exact posterior at the
+minimal scale is 3.318. A good answer at a different finite scale
+does not remove these training errors.
+
+On image Spiral a compensation is visible. For t-Flow on the same 32 holdout points
+at the selected $\lambda=8$ the exact posterior has a mean response of 1.906,
+the network 1.176, at a true LID of 1. The mean finite-scale error $+0.906$
+is partly offset by the network error $-0.730$. Therefore the small test MAE 0.294 on
+all 1000 objects does not prove posterior accuracy. This is a measured
+compensation; it cannot be attributed to mere chance in the scale selection:
+all 2000 bootstrap holdout resamples for this model keep $\lambda=8$.
+For all eight cases the original scale is kept in 79--100\% of such
+resamples; this is robustness across queries at fixed weights.
+
+The control without nonlinear training gets a lower pointwise supervised response MAE
+than the trained network in all eight cases. It can fit the known
+constant LID only through its scale. At the same time the real models substantially
+improve denoising: for example, PFGM++ on image Exp at the selected $\lambda$
+reduces the full normalized risk from 703.487 to 1.765 on the same noisings.
+Consequently, the models learned to reconstruct the data, but this fact and the
+supervised LID score do not replace checking the required derivatives.
+
+Generation confirms the limitation on fine details. In the narrow part of image Exp
+($u\in[6,8]$) the median relative radius error is 52.5\% for t-Flow
+and 47.2\% for PFGM++, over 112 and 111 samples respectively. On image Spiral
+the mean normalized phase error is .503/.523 among 428/422 samples
+inside the region, whereas the float32 round-trip of the real test gives .00126.
+On the first 64 identical noises the transition from 512 to 1024 steps preserves a large
+error: .492$\to$.506 for t-Flow, .538$\to$.553 for PFGM++. Simply refining the
+integrator does not fix this result. Here the contribution of the
+nonzero finite scale is still not separated from the error of the trained field.
+
+The additional Student density readout is mathematically correct, but does not serve as a
+universal quality repair: on coefficients its MAE lies in the range
+.190--.504, and on the t-Flow images it reaches 7.001/7.899. The main $R$ and
+the additional $F$ remain dependent readouts of the same weights; the results of both
+are kept. Kneedle also did not pass the practical check on the shared wide grid:
+its MAE exceeds .5 in all eight cases, up to 6.068 for PFGM++ image Exp.
+
+The shared code and the reproducible pilot are ready, but it is not possible to declare the problem of
+learning the manifold solved, or to use this pilot as unconditional proof of
+quality of non-Gaussian transfer. Fit projections and changes to the recipe
+based on individual test answers were not applied. The checked short alternatives
+of the parameterization also gave no grounds for a general fix and were not adopted.
+The full comparison matrix of old and new methods was not trained in this run.

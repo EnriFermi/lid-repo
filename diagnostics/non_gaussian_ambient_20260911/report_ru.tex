@@ -228,7 +228,7 @@ on the full vector and the full image. They are not part of the benchmark result
 Saved: the weights, the original split hashes, the full pointwise curves, the scale choices,
 the independent probe repeats, and the sources of every numerical check.
 
-Commands: \texttt{diagnostics/non\_gaussian\_ambient\_20260911/README.md}.
+Commands: \nolinkurl{diagnostics/non_gaussian_ambient_20260911/README.md}.
 Numbers and checks: \texttt{results/metrics.csv}, \texttt{results/verification.json}.
 This work measures eight trainings; the technical availability of the matrix
 $39\times13=507$ does not mean it has been run in full.
@@ -247,6 +247,12 @@ selected over all 1000 holdout objects. Small noises are also shown here.
 \clearpage
 \includegraphics[width=\linewidth]{results/mean_response_linearx.pdf}
 The same unchanged values on a linear $\lambda$ scale.
+
+\clearpage
+\includegraphics[width=\linewidth]{results/image_response_zoom.pdf}
+Detail of the image curves in the vertical window $R\in[-4,5]$, separately with a log and
+a linear horizontal scale. The number of mean values outside the window is labeled explicitly;
+the full ranges and large low-noise deviations are kept on the previous pages.
 
 \clearpage
 \includegraphics[width=\linewidth,height=.9\textheight,keepaspectratio]{results/point_response_linearx.pdf}
