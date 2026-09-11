@@ -1,0 +1,181 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,tabularx,graphicx,array}
+\usepackage[unicode,colorlinks=true,urlcolor=blue,linkcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\emergencystretch=3em
+\newcommand{\R}{\operatorname{R}}
+\newcommand{\MAE}{\operatorname{MAE}}
+\title{t-Flow and PFGM++: integration and verification on Exp / Spiral}
+\author{}
+\date{September 11, 2026}
+\begin{document}
+\maketitle
+\vspace{-12mm}
+
+\section*{What we check and why}
+Two requested methods with a non-Gaussian distribution of the noisy
+observation at a fixed clean point were added. The question: do they give reasonable
+LID quality with a shared architecture, budget, and scale choice? The previous short
+Student-t pilot showed that a low MAE after scale selection is compatible with a poor
+network derivative at small noise. Therefore we checked the test LID error,
+the discrepancy from the exact posterior, and denoising on fresh noise.
+
+\textbf{Setup.} We used the original Exp and Spiral, coefficients of dimension30
+and their canonical PCA render of dimension784. The true LID is2 for Exp and1 for
+Spiral. By the already adopted rule, both representations of these PCA datasets receive a
+shared spectral residual backbone: width512, four blocks, a covariance
+hull from the fit data. Its rank3/2 means the rank of the linear hull of Exp/Spiral,
+not a substituted true LID. The new methods have exactly the same number of parameters
+as the Gaussian control on the corresponding data. The U-Net route was also
+checked by training, loading, and derivatives; the four PCA cells under study
+are not a check of U-Net quality on Arrows.
+
+For each of the four cells, t-Flow, PFGM++, and Gaussian posterior
+rectified flow are retrained from scratch: 12 independent trainings in total, one seed per model/cell.
+The following are the same:99000 fit and1000 source-train holdout objects, fit-only centering and
+RMS normalization,128000 updates, batch256, AdamW2e-4, clipping1, the last
+8000-step cosine/EMA segment. The weights are chosen by the native holdout loss, not by LID.
+All1000 test objects are opened for the main measurement after fixing the weights
+and the scale. Updates and the number of network examples are equal; FLOPs equality is not claimed.
+
+\section*{What exactly was added}
+Both methods use a radial multivariate Student-t kernel. One chi-square
+denominator is shared across all coordinates of the object; independent one-dimensional Student-t
+per coordinate would give a different distribution. For t-Flow $\nu=5$ is fixed,
+for PFGM++ the extra dimension is128, i.e. the equivalent Student-t $\nu=128$.
+These are two native methods of one kernel family. The tail parameters are the same on all
+datasets and are not tuned on LID.
+
+The native t-Flow uses uniform time and noise MSE; PFGM++ uses the EDM weighted
+denoising loss and the lognormal noise scale. The mean log-sigma in PFGM++ is converted
+from the original sigma-data0.5 to the common units sigma-data1: $-1.2+\log2$, std1.2.
+The distribution is conditionally restricted to the support via the inverse CDF; the tails of the
+noise itself are not clipped. These are explicit native differences between the methods. Such a comparison
+does not isolate only the kernel shape at the same loss and sampling.
+
+In all tables $\lambda$ is the RMS of the noise \emph{per ambient coordinate}
+in fit-normalized units. For Student-t its native scale is
+$\sigma=\lambda\sqrt{(\nu-2)/\nu}$; the PFGM++ radius is
+$r=\lambda\sqrt{\nu-2}$. The old Gaussian $\lambda$ are unchanged.
+
+Student-t noise preserves the coupling between tangent and normal coordinates.
+For data in a linear hull of rank$k$, ambient dimension$N$, and observed
+normal component$n$, the conditional active kernel has
+\[
+\nu_{\rm active}=\nu+N-k,\qquad
+\lambda_{\rm active}^2=
+\frac{(\nu-2)\lambda^2+\|n\|^2}{\nu+N-k-2}.
+\]
+Precisely this scale is fed to the shared core. This way the normal information is accounted for
+without additional learnable features; the image U-Net receives all coordinates.
+
+Let$b(y)$ be the predicted posterior mean of the clean point. We estimate the scalar
+$\R(y,\lambda)=\operatorname{tr}D_y b(y)$, i.e. the trace of its Jacobian.
+For the native t-Flow velocity this is$Nt+t(1-t)\operatorname{div}v$, for the radial
+field of PFGM++ it is $N-r\operatorname{div}u$. The Gaussian posterior
+displacement-squared term is not applied here: the \texttt{full}/\texttt{fm\_to\_score} requests
+for the new methods are explicitly rejected.
+
+\section*{Scale selection and test error}
+On1000 source-train holdout objects one scale is chosen, minimizing
+$\operatorname{mean}_i|\R_i-d_i|$, over the same29 half-steps of log2 from1/256 to64.
+It is fixed before test. The main pointwise Kneedle uses exactly the same
+grid without LID labels, with the previous parameters and ambient fallback. Boundary
+choices are not hidden, and bad automatic estimates are not replaced by supervised ones.
+
+For a direct response comparison, the previously declared selection
+rule was additionally applied to the Gaussian $\R$. This is a separate diagnostic: the main Gaussian
+benchmark still selects the scale by full and stores the dependent response
+at that scale. The additional rule uses only the train-holdout,
+is fixed before the separate test $\R$, and does not change the main benchmark record.
+
+Below, MAE is computed over all1000 test objects; lower is better. The95\% intervals are a
+query bootstrap with fixed weights and scale choice, not the uncertainty
+of retraining. Before launch the practical gate was set as MAE$<0.5$
+on each task/representation; it refers to the supervised finite-scale estimate.
+
+\input{results/score_table.tex}
+\input{results/outcome.tex}
+
+\section*{Checking what the model learned}
+On the first32 fixed source-train holdout points the posterior of the
+\emph{continuous} original laws was computed. For Exp, the uniform axial
+coordinate and angle are integrated, with radius$3\exp(-u)$; for Spiral, the original
+$\big(\sin(t^2)/t,\cos(t^2)/t\big)$ with uniform$t\in[1,100]$.
+This is not a KDE over the training points. The exact measured Gram of the render is taken into account.
+The Student posterior is obtained as a Gamma mixture of continuous Gaussian posteriors,
+including the derivative of the mixture weights. The reference does not participate in training.
+
+At the minimal scale the exact Spiral response can already exceed1: nearby
+turns are not resolved by finite noise. On coefficients the mean exact values
+are1.5043 for t-Flow and1.6178 for PFGM++; on the PCA render ---1.00002 and1.2497.
+Because of the normal conditional distribution of Student, a change of ambient dimension
+changes the posterior even for a nearly isometric render. Therefore the discrepancy
+from1 and the discrepancy \emph{from the exact posterior} are different measurements.
+
+In the table below $\R_{\min}$ is the mean response on32 holdout points at
+$\lambda=1/256$. The last column is the mean of$|\R_{\rm model}-\R_{\rm exact}|$
+at the \emph{selected} scale, over the same32 points. A low selected MAE by itself
+does not prove accuracy at$\lambda\to0$.
+\input{results/oracle_table.tex}
+
+Additionally128 test points are independently noised eight times each, with the
+native noise of each model. We measured$\mathbb{E}\|b(X+\lambda Z)-X\|^2/\lambda^2$.
+The trained network is compared with its initial zero residual head, i.e. the
+covariance preconditioner without a learned nonlinear correction. Within a row
+the same clean points and noise are used; lower is better. Across different kernels the
+observations and posterior differ, so comparing risk values between
+methods is not interpreted as a causal effect of a single kernel.
+\input{results/denoising_table.tex}
+
+\section*{Correctness and reproducibility}
+We checked the radial noise law, the native loss, the exact conditional kernel,
+field/readout identities, finite differences, actual training and loading of
+vector/U-Net, the saved selection receipts, and the full pointwise results.
+252 regression checks and two additional U-Net training/reload checks
+passed.23 independent reference checks gave a maximum gap of$6.01\cdot10^{-10}$.
+Across all1392 quadrature refinement checks the maximum change of the response
+was$6.48\cdot10^{-7}$. Recomputing on the actual float32 inputs changes the
+reference by at most$1.66\cdot10^{-5}$ on the checked4 points of each
+representation and29 scales.
+
+The full numerical values, the check sources, the scale-selection bootstrap, and
+the checkpoint links are located nearby: \texttt{results/metrics.csv},
+\texttt{results/verification.json}, \texttt{protocol.md}.
+The new models enter the common configuration matrix39$\times$13=507;
+this work measures only the indicated12 trainings, not the whole matrix.
+
+Primary sources:
+\href{https://arxiv.org/html/2410.14171v2}{Heavy-Tailed Diffusion Models,
+Appendix B, Eq.164--166};
+\href{https://proceedings.mlr.press/v202/xu23m/xu23m.pdf}{PFGM++, Eq.4--6};
+\href{https://github.com/Newbeeer/pfgmpp/blob/main/training/loss.py}{official EDM loss of PFGM++}.
+
+\clearpage
+\begin{center}
+\includegraphics[width=\linewidth]{results/mean_response_logx.pdf}
+\end{center}
+Means over the same32 holdout points: solid lines are the trained models,
+dashed is the corresponding exact posterior. Dots on the lines show the
+scale selected over all1000 train-holdout objects. The logarithmic scale
+also shows small noises.
+
+\clearpage
+\begin{center}
+\includegraphics[width=\linewidth]{results/mean_response_linearx.pdf}
+\end{center}
+The same values on a linear scale of$\lambda$. Neither the points nor the scale-selection
+candidates are changed.
+
+\clearpage
+\begin{center}
+\includegraphics[width=\linewidth,height=.89\textheight,keepaspectratio]{results/point_response_linearx.pdf}
+\end{center}
+One fixed holdout point in each cell. Its ID is indicated on the panel,
+and all models within a cell use the same point.
+\end{document}
