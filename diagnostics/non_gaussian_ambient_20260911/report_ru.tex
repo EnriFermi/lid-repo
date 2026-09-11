@@ -1,0 +1,201 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array}
+\usepackage[unicode,colorlinks=true,urlcolor=blue,linkcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\emergencystretch=3em
+\newcommand{\R}{\operatorname{R}}
+\title{t-Flow and PFGM++ on Exp / Spiral:\\full coordinates and full U-Net}
+\author{}
+\date{September 11, 2026}
+\begin{document}
+\maketitle
+\vspace{-12mm}
+
+\section*{Question and comparison setup}
+We check whether the two non-Gaussian methods were added correctly and whether
+they train well enough for LID estimation. For each model, we retrain from scratch
+Exp and Spiral in two original representations: all 30 coordinates and all 784 pixels
+of the canonical $28\times28$ image. The true LID is 2 for Exp and 1 for
+Spiral. In total there are eight trainings, one seed per model/task/representation.
+
+Neither training nor LID estimation involves fitting a covariance hull, reducing
+the number of coordinates, or a ready-made answer in the normal directions. The coefficients
+use a shared spectral residual core of width 512 with four blocks,
+3005214 parameters. The images use a shared U-Net of width 32,
+892353 parameters. Within each representation, the architecture and parameter count
+are the same for both methods. Different architectures for the two representations are allowed;
+the name PCA on the original dataset does not change the full-image route.
+
+We used the unchanged canonical arrays, 99000 fit and 1000 source-train
+holdout objects, and all 1000 test objects. Only fit determines the mean vector
+and one shared RMS multiplier. The following are identical: 128000 updates, batch 256, AdamW
+with step size $2\cdot10^{-4}$, weight decay $10^{-6}$, clipping 1, pairs of opposite
+noises, and the last 8000 steps of cosine/EMA. The weights are chosen by the minimal native
+holdout loss among the shared raw/EMA candidates. Training does not stop early.
+The update budget and the number of network examples match; FLOPs equality is not claimed.
+
+\section*{What exactly is trained and measured}
+Let $X$ denote the clean normalized point, $Y=X+\lambda Z$ its noisy
+observation, and $b(Y,\lambda)$ the predicted posterior mean of the clean point.
+$\lambda$ is the RMS of the noise per ambient coordinate. For t-Flow, $Z$ has a
+radial Student-t kernel with $\nu=5$; PFGM++ has an extra dimension 128,
+i.e. Student-t $\nu=128$. One chi-square denominator is shared across all
+coordinates of the object. The tails are fixed for all tasks; the noise is not clipped.
+These are two native methods of one kernel family, not two unrelated families.
+
+t-Flow keeps the uniform native time and noise MSE, PFGM++ keeps the native
+EDM weighted denoising loss and lognormal sigma. Their sampler and loss differ
+by the definition of the method. For Student the native scale is
+$\sigma=\lambda\sqrt{(\nu-2)/\nu}$; for PFGM++ the radius is
+$r=\lambda\sqrt{\nu-2}$. The native t-Flow time is
+$t=k/(k+\lambda)$, where $k=\sqrt{\nu/(\nu-2)}$, and the flow state is $tY$.
+The lognormal parameters of PFGM++ are converted to common
+fit-RMS units: mean $-1.2+\log2$, std 1.2, sigma-data 1; the support is conditionally
+restricted to a common grid via the inverse CDF. This is not a kernel-only causal experiment.
+
+The LID estimate is the scalar $\R(y,\lambda)=\operatorname{tr}D_y b(y,\lambda)$.
+For the native t-Flow velocity this is $Nt+t(1-t)\operatorname{div}v$, for PFGM++ ---
+$N-r\operatorname{div}u$, where $N$ is the full input dimension. The Gaussian
+displacement-squared term is not applied to these non-Gaussian kernels.
+The vector benchmark differentiates all 30 coordinates exactly; the image benchmark
+uses 64 full Rademacher Hutchinson probes. A separate check on 32
+fixed holdout points computes the exact trace over all 784 coordinates.
+
+\section*{Why the selected MAE alone is insufficient}
+One scale is chosen by minimizing $\operatorname{mean}_i|\R_i-d_i|$ on 1000
+source-train holdout objects, over the shared 29 candidates from $1/256$ to 64.
+After fixing the weights and the scale, test is computed. The main pointwise Kneedle
+uses the same 29 candidates without LID labels. Boundaries and fallback are kept.
+
+The control without a learned nonlinear correction gives
+$b_0(y,\lambda)=y/(1+\lambda^2)$ and $\R_0=N/(1+\lambda^2)$.
+A known constant $d$ allows fitting a scale to it even without learning the
+manifold. In the table below a separate $\lambda_0$ is chosen by the same holdout rule;
+the MAE is the same on all 1000 test points, since the answer is constant.
+\input{results/zero_head_table.tex}
+All four controls pass the previously set practical threshold MAE$<0.5$.
+Therefore below it remains only a descriptive check of the selected score.
+The quality of the posterior is assessed independently, against the exact law and fresh noise.
+
+\section*{Results of the trained models}
+In the table, MAE is the mean of $|\R-d|$ over all 1000 test points; lower is better.
+The 95\% intervals are obtained by query bootstrap with fixed weights, scale, and
+realization of the probe noise. They do not describe the uncertainty of retraining.
+The Kneedle MAE refers to its own pointwise choices; bad answers are not removed.
+\input{results/score_table.tex}
+\input{results/outcome.tex}
+
+\section*{Posterior and derivative check}
+On the first 32 fixed source-train holdout points, the posterior
+of the continuous original law was computed. Exp is given by a uniform axial coordinate
+and an angle at radius $3e^{-u}$; Spiral is
+$(\sin(t^2)/t,\cos(t^2)/t)$ with uniform $t\in[1,100]$.
+The exact measured renderer of the original dataset is used. The reference is not a
+KDE over train and is never used as a teacher or a constraint on the network.
+The Student integral is computed as a Gamma mixture of continuous Gaussian integrals,
+including the derivative of the weights. The reference accounts for all ambient coordinates of the kernel.
+
+In the following table $\R_{\min}$ is the mean over these 32 points at
+$\lambda=1/256$. The last column is the mean of
+$|\R_{\rm model}-\R_{\rm exact}|$ at the selected scale, over the same points.
+For the image, the model here uses the exact full trace, to remove
+Monte Carlo error from the comparison with the reference. The discrepancy of the exact posterior
+of Spiral with LID 1 at a finite scale and the discrepancy of the network from the posterior are different errors.
+\input{results/oracle_table.tex}
+
+Additionally, 128 test objects are noised eight times each with the method's own
+native noise. The measured risk is
+$\mathbb{E}\|b(X+\lambda Z,\lambda)-X\|^2/\lambda^2$, with the sum over all ambient
+coordinates. The trained posterior and $b_0$ receive the same observations and
+the scale of the trained model. Lower is better; a negative interval of the paired difference
+``trained minus initial'' confirms improvement. Across kernels the observations
+differ, so comparing risks of different methods does not isolate the kernel effect.
+\input{results/denoising_table.tex}
+
+For the image test, 64 probes are additionally repeated with two independent seeds,
+with the same weights and the already selected scale. The scale is not retuned.
+The full trace and central finite differences over all coordinates are checked
+on the final weights in float64; float32 accuracy is checked separately.
+In the following table, Test MAE range is the range of three realizations of the image trace
+at the fixed selected scale; the exact vector trace has no repeats.
+The penultimate column is the mean absolute discrepancy of the benchmark trace from
+the exact network trace on 32 holdout points at this scale. FP32 gap is the maximum
+discrepancy between the float32 and float64 traces on three check points at the minimal
+scale, the selected scale, and $\lambda=1$. This is not an error relative to LID.
+\input{results/probe_table.tex}
+
+\section*{Is the distribution itself reproduced}
+An additional generation check was declared after an interim look at
+about 60000 steps and before the final weights were ready. It does not change training
+or the choice of $\lambda$. From 512 native Student noises at $\lambda=64$,
+samples are obtained by integrating $dy/d\log\lambda=y-b(y,\lambda)$: 512 Heun steps down to
+$1/256$ and the final posterior at that scale. This is the canonical form of both
+native fields. Starting from a finite scale approximates the noise marginal;
+there is no projection onto the clean geometry in the sampler.
+
+Variance ratio is the ratio of the traces of the sample covariances of the 512 generations and
+of all 1000 test objects; a value near 1 corresponds to a matching overall spread of the data,
+but by itself does not prove the correct shape of the distribution. Normal ratio is the
+RMS of the distance of a sample to the known linear hull of the generator, divided by the
+RMS length of the centered test vector. The reference is zero. The hull is applied
+only for this metric, never for the model output or trajectory.
+Fit distance is the mean distance from a generation or a test object to one
+bank of 8192 fit objects, in the same units; test serves as a control of the finite
+density of the bank. In all these distances the full ambient coordinates are kept.
+
+ODE refinement is the RMS of the sample difference on the first 64 identical noises at
+512 and 1024 steps, per coordinate in fit-normalized units. The specified
+numerical threshold is .005; it checks the integration, not the quality of generation.
+The original 512-step samples are kept regardless of the result of this check.
+\input{results/generation_table.tex}
+\input{results/assessment.tex}
+
+\section*{Reproduction}
+Producing model/config source: \texttt{b90a2b7}, branch
+\texttt{feat/non-gaussian-ambient-20260911}. The native implementations, unrestricted
+routes, short trainings/loads of all 13 interfaces, and the measurements are covered by
+262 tests. Four real 200-step preflight runs checked both new models
+on the full vector and the full image. They are not part of the benchmark results.
+Saved: the weights, the original split hashes, the full pointwise curves, the scale choices,
+the independent probe repeats, and the sources of every numerical check.
+
+Commands: \texttt{diagnostics/non\_gaussian\_ambient\_20260911/README.md}.
+Numbers and checks: \texttt{results/metrics.csv}, \texttt{results/verification.json}.
+This work measures eight trainings; the technical availability of the matrix
+$39\times13=507$ does not mean it has been run in full.
+
+Primary sources:
+\href{https://arxiv.org/html/2410.14171v2}{t-Flow, Appendix B, Eq.164--166};
+\href{https://proceedings.mlr.press/v202/xu23m/xu23m.pdf}{PFGM++, Eq.4--6};
+\href{https://github.com/Newbeeer/pfgmpp/blob/main/training/loss.py}{official EDM loss}.
+
+\clearpage
+\includegraphics[width=\linewidth]{results/mean_response_logx.pdf}
+Means over the same 32 holdout points. Solid lines are the trained posterior
+with the exact full trace, dashed is the continuous reference. Dots mark the scale
+selected over all 1000 holdout objects. Small noises are also shown here.
+
+\clearpage
+\includegraphics[width=\linewidth]{results/mean_response_linearx.pdf}
+The same unchanged values on a linear $\lambda$ scale.
+
+\clearpage
+\includegraphics[width=\linewidth,height=.9\textheight,keepaspectratio]{results/point_response_linearx.pdf}
+One fixed holdout point in each task/representation;
+both methods use the same ID, indicated on the panel.
+\clearpage
+\includegraphics[width=\linewidth,height=.92\textheight,keepaspectratio]{results/generation_coordinates.pdf}
+The generator coordinates serve only for displaying the samples. The full error
+in the normal directions is printed on each panel and included in the table.
+\clearpage
+\includegraphics[width=\linewidth]{results/generation_images.pdf}
+The first four test images and the first four independent generations of each
+method. The brightness range is fixed over the whole test set separately for Exp and
+Spiral; there is no contrast normalization of each image. The numerical metrics
+use the original pixel values without clipping.
+\end{document}
