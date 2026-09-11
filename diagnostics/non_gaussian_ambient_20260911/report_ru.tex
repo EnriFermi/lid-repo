@@ -97,6 +97,36 @@ The Kneedle MAE refers to its own pointwise choices; bad answers are not removed
 \input{results/score_table.tex}
 \input{results/outcome.tex}
 
+\section*{Additional native density readout}
+The main results above keep the original $R$ protocol. After looking at
+the interim weights, before the final test answers were ready, a separate
+density readout was derived for the radial Student kernel. It uses the same weights
+and trace; training does not change. With $e=y-b$, $a=(\nu-2)\lambda^2$:
+\[
+ F_{\rm Student}=
+ \frac{R+(N+\nu)\|e\|^2/a+e^\top\partial_{\log\lambda}b/a}
+ {1+\|e\|^2/a}.
+\]
+Here $\partial_{\log\lambda}b$ is the vector derivative of the posterior with respect to the scale
+at a fixed canonical point $y$. For the exact posterior the formula equals
+$N+\partial_{\log\lambda}\log\rho_\lambda(y)$; for an arbitrary trained
+network the existence of a corresponding density is not guaranteed. The Gaussian
+substitution $R+\|e\|^2/\lambda^2$ is still not applied.
+
+An independent check on finite Student mixtures gave a maximum discrepancy of
+$5.69\cdot10^{-14}$ with the direct kernel derivative. On a continuous half-line at
+its boundary point $F$ returns the true LID 1, whereas $R$ is less than 1.
+The additional derivative is checked by finite differences on the trained
+full vectors and U-Net. This is a check of the formula, not of the quality of the fit.
+
+For $F$ a scale is chosen separately by the same rule on the same 1000 holdout
+points and 29 candidates; the choice is saved before its test curve is computed.
+In the table, MAE is computed over all 1000 test points, lower is better. The column
+MAE $R$ repeats the main result at its own holdout scale.
+No winner between the two readouts is chosen on test. The additional $F$
+is not declared a pre-planned confirmatory experiment.
+\input{results/student_full_table.tex}
+
 \section*{Posterior and derivative check}
 On the first 32 fixed source-train holdout points, the posterior
 of the continuous original law was computed. Exp is given by a uniform axial coordinate
