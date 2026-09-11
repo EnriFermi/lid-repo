@@ -190,6 +190,25 @@ ODE refinement is the RMS of the sample difference on the first 64 identical noi
 numerical threshold is .005; it checks the integration, not the quality of generation.
 The original 512-step samples are kept regardless of the result of this check.
 \input{results/generation_table.tex}
+
+A nearly correct overall spread can hide fine geometry. After the first
+generation result of PFGM++ on Exp, the following post hoc check of the
+saved samples was added; the model, sampler, and scales are unchanged. For Exp we measured the
+relative radius deviation $|\rho/(3e^{-u})-1|$, with exact answer 0.
+For Spiral the radius determines $t_\rho=1/\rho$; we measured
+$|\operatorname{wrap}(\operatorname{atan2}(x,y)-t_\rho^2)|/\pi$.
+On the exact spiral the answer is 0, and with a uniformly random phase the mean is 0.5.
+These are two different dimensionless metrics; smaller values are better.
+
+The summaries refer to samples inside the generator's region: $u\in[0,8]$ or
+$t_\rho\in[1,100]$. The number of the rest is stated explicitly. The last column is the
+90\% quantile of the same error on the real test after only the float32
+normalization and inverse transform, without applying the network. The known renderer
+is used to measure the coordinates, while the full ambient normal error remains
+in the previous table. The final sampler ends at $\lambda=1/256$;
+this check by itself does not separate the network error from the loss of detail due to the
+nonzero final scale. It is not a new criterion for selecting weights.
+\input{results/fine_geometry_table.tex}
 \input{results/assessment.tex}
 
 \section*{Reproduction}
@@ -235,4 +254,9 @@ The first four test images and the first four independent generations of each
 method. The brightness range is fixed over the whole test set separately for Exp and
 Spiral; there is no contrast normalization of each image. The numerical metrics
 use the original pixel values without clipping.
+\clearpage
+\includegraphics[width=\linewidth,height=.91\textheight,keepaspectratio]{results/generation_fine_geometry.pdf}
+Fine-geometry errors of the same samples. For Exp the vertical scale is linear
+up to .02 and logarithmic above; for Spiral both axes are linear. Samples outside the region
+are not dropped from the accounting: their number is given on each panel and in the table.
 \end{document}
