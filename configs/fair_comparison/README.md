@@ -1,23 +1,26 @@
 # Common comparison protocol
 
-This run combines the fixes for ordinary data and Arrows. The architecture rule
-depends on the data representation and applies to all methods on it.
+The current protocol `full_ambient_native_comparison_non_gaussian_v6` implements
+the author's decision of 11 September: no presented coordinate is removed by
+a fitted projection. The architecture rule depends on the data representation
+and applies to all methods on it. The earlier projected results are excluded
+from the paper, including from ablations; the old checkpoints are kept as history.
 Full matrix: 39 representations × 13 native interfaces = 507 training runs.
 Commands are run from the source checkout with the upstream/train
 dependencies installed. The new protocol does not change the reproducible old defaults.
 
 | Data | Twelve vector interfaces | NF |
 |---|---|---|
-| Coefficients and linearly rendered PCA sets | One spectral residual core, width512, identical fit-only covariance normalization | Invertible RealNVP in the same covariance wrapper; width set by the actual capacity of the shared core |
-| Spatial images: Arrows and Fashion-MNIST/transforms | One U-Net width32 and a shared Gaussian-tail parametrization | Invertible image RealNVP with eight U-Net conditioners; width chosen by the total parameter count |
+| Full presented coefficients | One spectral residual core width512; all input and output coordinates are trainable, only the scalar fit normalization and schedule scaling | Invertible RealNVP over the whole ambient dimension, without an analytic normal complement |
+| All images, including PCA renders, Arrows and Fashion-MNIST | One U-Net width32 and a shared Gaussian-tail parametrization, without pixel projection | Invertible image RealNVP with eight U-Net conditioners; width chosen by the total parameter count |
 
 In the NF, the U-Net is the conditioner of the invertible coupling layers. The NF itself remains an exactly
 normalized density with an inverse map and a full Jacobian determinant.
 This is not the same generative architecture as diffusion. On RGB Arrows the shared
 vector U-Net has 893507 parameters, the NF 908928 (difference 1.73%). On single-channel
 images these are 892353 and 905008 (1.42%). The width choice does not use LID or MAE.
-In the covariance sets the capacity is counted after the rank is determined on the fit data;
-the true LID is not used for this. The NF parameter difference is limited to 10%.
+For coefficients the capacity is determined by the full input dimension;
+the covariance and rank of the data are not estimated. The NF parameter difference is limited to 10%.
 
 All methods share seed0, 128000 updates, batch256, AdamW2e-4,
 weight decay1e-6, gradient clipping1 and float32 without TF32. The pairs Z,−Z give 256
@@ -34,7 +37,7 @@ the minimum native holdout loss, with the same checking frequency and access to
 the raw/EMA states. The Known-LID λ is chosen by the minimum holdout MAE over all29
 candidates λ=2^(k/2), k=−16,…,12: from1/256 to64. The main pointwise Kneedle
 receives exactly the same candidate array for every method. For vector data the
-trace is exact in the trained wrapper for all methods;
+the trace is exact over all ambient coordinates for all methods;
 for images all use 64 identically specified Hutchinson probes. NF OLS5 remains
 a separate native readout, and the exact derivative in float64 is additionally saved.
 Test is opened only after the checkpoint/scale receipt is written and uses all
@@ -207,9 +210,10 @@ gradients, NF invertibility and agreement of the full determinant with autodiffe
 
 ## t-Flow and PFGM++
 
-Protocol `dataset_routed_native_comparison_non_gaussian_v5` adds the variants
-`t_flowmatching` and `pfgmpp` from `non_gaussian.yaml`. The old11 methods keep
-their targets, training, architectures and scales. For the new variants the syntax of
+Protocol v6 keeps the variants `t_flowmatching` and `pfgmpp` from
+`non_gaussian.yaml` added in v5. The old11 methods keep their targets,
+shared optimizer and scales; all13 use the new full-ambient architecture rule.
+For the new variants the syntax is
 `fair_campaign run` is the same, for example `--variant t_flowmatching`.
 
 Both kernels are **radial multivariate Student-t**, with a single shared chi-square
@@ -232,11 +236,11 @@ Student scale sigma=lambda*sqrt((nu-2)/nu), PFGM radius r=lambda*sqrt(nu-2).
 The native t-Flow time equals k/(k+lambda), where k=sqrt(nu/(nu-2)). For the former
 Gaussian models lambda and both29-point grids do not change.
 
-With the covariance wrapper the observed normal component n is taken into account:
-the conditional active Student has df=nu+N-rank and RMS scale squared
-`((nu-2)*lambda^2 + ||n||^2)/(nu+N-rank-2)`. This is the exact conditional kernel, not
-a projection that discards the information of the Student-t noise. The spectral core and the number of
-parameters coincide with the shared Gaussian core; the U-Net receives the whole ambient input.
+The native Student-t kernel is applied over the whole ambient dimension. All coordinates
+go into the shared core or U-Net; the posterior on normal directions is not set
+analytically. The conditional Student kernel of the old covariance wrapper is kept only
+for loading and checking historical code, not for new benchmark runs.
+The core and the number of parameters coincide with the shared Gaussian fields on the same representation.
 
 The main readout of the new models is only `response=trace(Db)`, where b is the posterior
 mean. It equals `N*t+t*(1-t)*div(v)` for t-Flow and `N-r*div(u)` for PFGM++.
@@ -247,7 +251,8 @@ prove accuracy in the limit of lambda to zero.
 
 For a direct API call use
 `training.predict_lid(result, raw_query, lambda_rms, readout='response',
-divergence_backend='active_exact', trace_probes=0)` on covariance sets;
+divergence_backend='exact', trace_probes=0)` on the full vector;
+for images use `divergence_backend='hutchinson', trace_probes=64`.
 it applies the saved normalization itself. For the new classes `model.forward(y, lambda)`
 returns the posterior mean in canonical normalized coordinates. The native
 velocity is available via `model.native_velocity(state, t)`, the radial field
