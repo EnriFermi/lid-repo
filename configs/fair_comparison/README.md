@@ -1,6 +1,32 @@
 # Common comparison protocol
 
-The current protocol `full_primary_shared_selection_matched_nf_v8` implements
+The current protocol is `native_tasks_points_scalar_nf_pfgm_disabled_v13`.
+By the author's decision of12 September the spatial Fourier features are removed:
+all11 field methods use a single `PointResidualCore` on vector data,
+with a first layer D→512 and four residual blocks. The input is only the coordinates of
+the points; time/σ are encoded separately. At30D this is2,698,014 parameters per field;
+DSB has two fields. For images the shared U-Net width8 remains.
+The NF remains a single sigma-conditioned invertible model; its capacity is matched
+to the actual shared backbone by the former10% rule.
+In v12 the NF receives only the scalar log(σ) via an MLP: there are no sin/cos or frequency banks
+in either the vector-NF or the image-NF. The capacity recomputation selects width512 for
+the vector-NF and two width5 conditioners for the image-NF. New native NF training
+with the old frequency conditioning is forbidden; historical weights keep
+the recorded architecture on loading.
+
+Composition:39 representations ×11 methods =429 cells. PFGM++ is temporarily excluded
+by the author's decision: its code, kernel and tests are kept, but the matrix, the launch and the tables
+of the experiment do not use it. The exclusion is explicitly recorded in `disabled_variants`.
+The native targets, loss and corruption laws
+are kept. The previously accepted v10 policy of29 model logarithmic λ
+and Kneedle over log(λ) is unchanged. The formulas, the PFGM++ Full restrictions and the DSB rules
+are given in [native_methods.md](../../docs/native_methods.md).
+New trainings with the historical spatial-Fourier configuration are rejected;
+loading old checkpoints reproduces their old architecture.
+
+## Historical description of v8 — not the settings of new runs
+
+Protocol `full_primary_shared_selection_matched_nf_v8` performed
 the author's decisions of 11 September: a shared image U-Net of width8, a reduced image NF
 and the full data space. No presented coordinate is removed
 a fitted projection. The architecture rule depends on the data representation

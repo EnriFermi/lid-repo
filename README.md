@@ -10,11 +10,14 @@ Estimation** (ICLR 2026).
 To re-compare all methods, use
 [the common run](configs/fair_comparison/README.md):
 `python -m experiments.fair_campaign`. The architecture is chosen by the data
-data: twelve field interfaces, including t-Flow and PFGM++, use
-U-Net width8 on images and a spectral residual width512 on coefficients.
-The NF keeps an invertible architecture: its vector capacity is matched to the fields,
-and the image NF is separately pinned to eight U-Net conditioners of width9.
-The general training and selection rules
+data. Protocol v13 includes 11 active methods and 39 representations (429 cells).
+PFGM++ is temporarily excluded from the run and tables; its code and kernel are kept.
+The ten field methods use U-Net width8 on images and a point residual
+width512 on coefficients, without spatial Fourier features. Native
+inputs, targets and losses are described in [the method formulations](docs/native_methods.md).
+The NF remains a single invertible model with scalar log(σ)-conditioning and no frequencies;
+its capacity is matched to the fields, and the image NF uses two conditioners of width5.
+The general training and selection rules, 29 model λ values and Kneedle over log(λ)
 are pinned in `configs/fair_comparison/protocol.yaml`. Old repair runs
 and historical tables are not mixed with the results of this protocol.
 
