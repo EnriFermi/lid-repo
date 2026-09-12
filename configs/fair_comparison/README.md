@@ -24,6 +24,14 @@ are given in [native_methods.md](../../docs/native_methods.md).
 New trainings with the historical spatial-Fourier configuration are rejected;
 loading old checkpoints reproduces their old architecture.
 
+Automatic checkpoint deletion is disabled in all drivers. The final
+`model.pt`/`checkpoint.pt` are kept for recomputing metrics;
+the recorded state `progress.pt`/`training_progress.pt` is also kept.
+In the global campaign and the NF ablation, the presence of a final checkpoint allows
+resuming an interrupted metric computation without retraining, even if
+a progress file is next to it. Accepting ready-made files checks their integrity. Old
+artifacts whose weights have already been deleted remain historical records.
+
 ## Historical description of v8 — not the settings of new runs
 
 Protocol `full_primary_shared_selection_matched_nf_v8` performed
