@@ -1,0 +1,30 @@
+{
+ "name": "arrows_grid_v2_20261122 (u32_rms_px_b512, corrected analytic part per noise law)",
+ "train": {
+  "arch": "{\"kind\":\"unet\",\"ch\":32,\"nres\":1,\"norm\":\"rms\",\"film\":true,\"cond\":\"loglam\",\"precond\":\"pixel\"}",
+  "batch": 512,
+  "steps": 24300,
+  "lr": 0.0003,
+  "beta2": 0.999,
+  "warmup": 0.02,
+  "final_ratio": 0.01,
+  "ema_decay": 0.9998,
+  "ema_start": 0.75,
+  "wd": 1e-06,
+  "clip": 1.0,
+  "bf16": true,
+  "compile": true,
+  "channels_last": true,
+  "graph": true
+ },
+ "readout": {
+  "n_holdout": 1000,
+  "n_test": 2000,
+  "probes": 16,
+  "scales": "geomspace(1/256, 999, 29)",
+  "selection": "argmin holdout MAE of Full (Response for the ball), ties -> smaller lambda"
+ },
+ "expected_seconds_per_model": 637.9,
+ "budget": "budget_v2.json: S = 24300 fits 14 h * 0.95 on one H100 with 75 models (measured 53.5 / 53.3 / 104.9 it/s gauss / gen-t / ball, eval 115 / 152 / 135 s)",
+ "analytic_part": "precond pixel_gent + src [beta, nu] set per cell by grid_v2.py (gent_posterior.analytic); arch below is the base"
+}

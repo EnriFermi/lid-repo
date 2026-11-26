@@ -1,0 +1,13 @@
+{
+ "name": "arrows_gauss_rf_winner_20261122 (u32_rms_px_b512)",
+ "train": {
+  "arch": "{\"kind\":\"unet\",\"ch\":32,\"nres\":1,\"norm\":\"rms\",\"film\":true,\"cond\":\"loglam\",\"precond\":\"pixel\"}",
+  "batch": 512, "steps": 27400, "lr": 0.0003, "beta2": 0.999, "warmup": 0.02, "final_ratio": 0.01,
+  "ema_decay": 0.9998, "ema_start": 0.75, "wd": 1e-06, "clip": 1.0,
+  "bf16": true, "compile": true, "channels_last": true, "graph": true
+ },
+ "readout": {"n_holdout": 1000, "n_test": 2000, "probes": 16, "scales": "geomspace(1/256, 999, 29)",
+             "selection": "argmin holdout MAE of Full (Response for the ball), ties -> smaller lambda"},
+ "expected_seconds_per_model": 640,
+ "budget": "budget.json: S = 27463 fits 14 h * 0.95 on one H100 with 75 models (measured rates 27.4k / 55.1k samples/s, readout 12.1k JVP rows/s)"
+}
