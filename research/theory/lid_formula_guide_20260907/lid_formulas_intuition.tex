@@ -1,0 +1,611 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=19mm,top=18mm,bottom=18mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,xcolor,fancyhdr,lastpage,hyperref,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{233B4D}
+\definecolor{teal}{HTML}{197D85}
+\definecolor{orange}{HTML}{BD6A27}
+\definecolor{muted}{HTML}{596875}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=teal,urlcolor=teal,
+ pdftitle={LID: key formulas and the meaning of Response and Correction}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{muted}LID: formulas and interpretations}
+\rhead{\small\color{muted}7 September 2026}
+\cfoot{\small\color{muted}\thepage\ / \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\emergencystretch=2em
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diver}{\operatorname{div}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\inner}[2]{\langle#1,#2\rangle}
+\newcommand{\lead}[1]{\par\smallskip{\bfseries\color{ink}#1}\par}
+\newcommand{\takeaway}[1]{\par\smallskip\noindent\colorbox{teal!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\smallskip}
+\newcommand{\src}[1]{{\footnotesize\color{muted}In the paper: \texttt{\detokenize{#1}}.}\par}
+\newcommand{\ext}[2]{{\footnotesize\color{muted}Connection to the literature: \href{#1}{#2}.}\par}
+\newcounter{topic}
+\newcommand{\heading}[2]{\stepcounter{topic}\pdfbookmark[0]{#1}{topic-\arabic{topic}}
+{\Large\bfseries\color{ink}#1}\par{\small\color{muted}#2}\par\vspace{3pt}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\heading{1. The whole core construction on one page}{Here $b_\lambda$ is the exact posterior mean; the trained network appears separately}
+
+Let $X\in\R^D$ be a random clean data vector, and let $Z\sim\mathcal N(0,I_D)$
+be independent of $X$. We form the observation $Y_\lambda=X+\lambda Z$.
+$\lambda$ is the standard deviation of the added noise \emph{in each coordinate}.
+$y$ is a specific observation; $x$ is a specific clean point where the LID is needed.
+In the formulas one may set $y=x$. This does \textbf{not} mean $Z=x$ or $Z=0$.
+
+\begin{equation}
+ b_\lambda(y)=\E[X\mid Y_\lambda=y],\qquad
+ \Sigma_\lambda(y)=\Cov(X\mid Y_\lambda=y).
+ \label{eq:setup}
+\end{equation}
+This is the distribution of \emph{possible clean $X$ after observing $y$},
+not the distribution of neural-network errors. For continuous $Y$ the condition $Y=y$
+is understood through the conditional distribution, not as selection of an event of positive probability.
+
+\begin{align}
+ Jb_\lambda(y)&=\Sigma_\lambda(y)/\lambda^2,
+ & [Jb]_{ij}&=\partial b_i/\partial y_j; \label{eq:jac}\tag{2}\\
+ R_\lambda(y)&=\tr Jb_\lambda(y)
+ =\frac{\E[\norm{X-b_\lambda(y)}^2\mid Y_\lambda=y]}{\lambda^2};
+ \label{eq:response}\tag{3}\\
+ C_\lambda(y)&=\frac{\norm{b_\lambda(y)-y}^2}{\lambda^2};
+ \label{eq:correction}\tag{4}\\
+ F_\lambda(y)&=R_\lambda(y)+C_\lambda(y)
+ =\frac{\E[\norm{X-y}^2\mid Y_\lambda=y]}{\lambda^2}.
+ \label{eq:full}\tag{5}
+\end{align}
+
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Response $R$ & How widely the possible clean points are spread around \emph{their own mean}.\\[4pt]
+Correction $C$ & How far this mean is from \emph{the observation itself}.\\[4pt]
+Full $F$ & How far the possible clean points are from \emph{the observation itself}.\\
+\bottomrule
+\end{tabularx}
+
+All three numbers are measured in units of $\lambda^2$ and are therefore dimensionless.
+None of them has to equal $d$ at an arbitrary finite $\lambda$.
+In the paper the noise scale is also denoted $\varepsilon$, and the observation is
+$R_\varepsilon$. Here we use $Y_\lambda$, so as not to confuse it with the Response $R_\lambda$.
+
+\lead{The same in terms of the unknown noise}
+Under the condition $Y_\lambda=y$ we have $Z=(y-X)/\lambda$, hence exactly
+\begin{equation}
+ R_\lambda(y)=\tr\Cov(Z\mid Y_\lambda=y),\quad
+ C_\lambda(y)=\norm{\E[Z\mid Y_\lambda=y]}^2,\quad
+ F_\lambda(y)=\E[\norm Z^2\mid Y_\lambda=y].
+ \label{eq:noise}\tag{6}
+\end{equation}
+Before the observation, $Z$ is standard Gaussian. \emph{After} conditioning on $Y=y$, its law
+already depends on the data, is usually not Gaussian and does not have covariance $I_D$.
+
+\takeaway{Main intuition: one conditional set of possible clean points,
+two centres from which distances are measured. $C$ moves the reference centre from $b_\lambda(y)$ to $y$.}
+\src{eq:cov-jb, eq:gaussian-bias-variance}
+\vfill
+{\footnotesize The first six pages explain these quantities. Pp.~7--9 collect
+the model interfaces and the non-Gaussian case. This is a reference note, not a new experiment.}
+
+\clearpage
+\setcounter{equation}{6}
+\heading{2. Why exactly a sum of variances?}{It is the mean squared Euclidean distance, not a sum of squared variances}
+
+\lead{The trace of the covariance is the total spread, measured by distances}
+For fixed $y$ write $m=b_\lambda(y)$, $\Sigma=\Sigma_\lambda(y)$.
+\begin{equation}
+ \tr\Sigma=\sum_{j=1}^D\Var(X_j\mid y)
+ =\E\!\left[\sum_{j=1}^D(X_j-m_j)^2\,\middle|\,y\right]
+ =\E[\norm{X-m}^2\mid y].
+ \label{eq:totalvariance}
+\end{equation}
+If $s_j$ is the conditional standard deviation, the $s_j^2$ are summed,
+\emph{not} $s_j$ and not $s_j^4$. Independence of coordinates is not needed for the equality:
+the squared Euclidean distance simply has no cross products.
+After an orthogonal rotation of coordinates the diagonal variances change,
+but their sum does not: $\tr(Q\Sigma Q^\top)=\tr\Sigma$.
+
+\lead{Why exactly the squared distance between the centres is added}
+Decompose $X-y=(X-m)+(m-y)$. The mean of the first vector given $y$ is zero.
+Therefore the cross term vanishes \emph{after averaging}:
+\begin{equation}
+ \E[\norm{X-y}^2\mid y]
+ =\E[\norm{X-m}^2\mid y]+\norm{m-y}^2.
+ \label{eq:pythagoras}
+\end{equation}
+This is the same transfer of the centre of the second moment that occurs in mechanics
+when the spread of mass is measured relative to the centre of mass and to another point.
+In statistics it is the decomposition of the squared error into variance and squared
+bias. Here ``bias'' strictly means $m-y$, not the error of a trained network.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.02,>=Latex]
+ \draw[muted!50] (60:2.5) arc[start angle=60,end angle=-60,radius=2.5];
+ \coordinate (m) at (1.7075,0); \coordinate (y) at (2.5,0);
+ \foreach \a in {-60,-30,30,60}{
+  \draw[teal!60] (m)--(\a:2.5);
+  \fill[teal] (\a:2.5) circle (2pt);
+ }
+ \draw[orange,dashed] (y)--(60:2.5);
+ \draw[orange,dashed] (y)--(-60:2.5);
+ \draw[orange,thick,<->] (m)--(y);
+ \fill[ink] (m) circle(2.5pt) node[left] {$m=b_\lambda(y)$};
+ \fill[orange] (y) circle(2.5pt) node[right] {$y$};
+ \node[align=left,text width=8.1cm,anchor=west] at (3.35,0.4)
+ {\small Green points: schematic possible clean answers.\\[4pt]
+  Green segments are measured in $R$.\\[4pt]
+  Dashed distances to $y$ are measured in $F$.\\[4pt]
+  The segment from $m$ to $y$ is measured in $C$.};
+ \node[align=left,anchor=west,text width=8.1cm] at (3.35,-1.45)
+ {\footnotesize Schematic, not a model result. The mean may lie off
+  the curve of clean data. Individual segments need not be perpendicular.};
+\end{tikzpicture}
+\end{center}
+
+\lead{Two more exact interpretations of Response}
+If $X_1,X_2$ are drawn independently from \emph{the same posterior given $y$}, then
+\begin{equation}
+ R_\lambda(y)=\frac{\E[\norm{X_1-X_2}^2\mid y]}{2\lambda^2}
+ =\frac{\min_a\E[\norm{X-a}^2\mid y]}{\lambda^2}.
+ \label{eq:pairrisk}
+\end{equation}
+That is, $R$ is the pairwise separation of the possible answers, and also the minimal
+conditional squared reconstruction error. The optimal $a$ equals $m$.
+$C$ is the additional conditional error incurred if $y$ is returned instead of the optimal $m$.
+\takeaway{The covariance describes the shape of the spread; its trace keeps only
+the total squared radius. The shape or the number of axes cannot be recovered from the trace alone.}
+
+\clearpage
+\heading{3. When does this spread actually count directions?}{Connection with effective degrees of freedom; the limit of this interpretation}
+
+\lead{Covariance and derivative describe the same thing in two ways}
+When only the $j$-th coordinate of the observation is changed by a small $h$,
+\begin{equation}
+ b_i(y+h e_j)-b_i(y)
+ =h\,\frac{\Cov(X_i,X_j\mid y)}{\lambda^2}+o(h).
+ \label{eq:direction}
+\end{equation}
+$e_j$ is the unit vector of coordinate $j$; $h$ is the size of the input displacement.
+A large variance of the possible clean $X_j$ means that a small change of the
+observation changes their relative probabilities more strongly and shifts the mean $b_j$.
+This is \emph{not} a training gradient with respect to the network weights.
+
+Let $\omega_j\geq0$ be the eigenvalues of the conditional covariance $\Sigma$.
+In its orthonormal principal directions the coefficients of change of the answer are
+\begin{equation}
+ a_j=\omega_j/\lambda^2,\qquad R_\lambda(y)=\sum_{j=1}^D a_j.
+ \label{eq:eigen}
+\end{equation}
+For a Gaussian these are also the eigenvalues of $Jb$. In ordinary coordinates the
+diagonal derivatives are not necessarily separate principal directions.
+
+\lead{Why $d$ comes out on a smooth manifold}
+At a clean interior point $x$, with resolved local geometry and
+$\lambda\to0$, the posterior resembles a Gaussian of width $\lambda$ along the $d$
+tangent directions and has almost no spread along the normal ones:
+\begin{equation}
+ \Sigma_\lambda(x)/\lambda^2\longrightarrow P_{T_x\mathcal M},\qquad
+ (a_1,\ldots,a_D)\longrightarrow(\underbrace{1,\ldots,1}_{d},0,\ldots,0).
+ \label{eq:projector}
+\end{equation}
+It is exactly this normalization that turns \emph{amounts of spread} into a \emph{number of directions}.
+Without it the sum of variances has units of squared distance and is not a dimension.
+\src{eq:cov-jb, eq:projector-relations, eq:posterior-trace-limit}
+
+\lead{A soft counter: an exact Gaussian example}
+Let the clean coordinates be independent, $X_j\sim\mathcal N(0,\tau_j^2)$;
+$\tau_j=0$ means a fixed zero coordinate. Then
+\begin{equation}
+ b_j(y)=\frac{\tau_j^2}{\tau_j^2+\lambda^2}y_j,\qquad
+ a_j=\frac{\tau_j^2}{\tau_j^2+\lambda^2}.
+ \label{eq:gaussianshrink}
+\end{equation}
+A direction that is wide relative to the noise gives almost 1; a thin one gives almost 0.
+This is the same spectral form as in ridge/Wiener smoothing. For a fixed
+linear reconstruction $h(y)=Ay$ the statistical degrees of freedom equal $\tr A$.
+In the nonlinear case the classical formula uses the \emph{mean} $\tr Jh(Y)$
+under Gaussian observation of a fixed clean vector, not a single point $x$.
+\ext{https://www.stat.cmu.edu/~ryantibs/papers/lassodf-aos.pdf}{Tibshirani--Taylor, 2012, \S2.1: degrees of freedom and divergence}
+
+\lead{Two reasons not to read every trace as a number of axes}
+The spectra $(1,0)$ and $(0.5,0.5)$ have the same trace 1 but different ranks.
+Moreover, for an arbitrary prior $a_j$ need not be $\leq1$:
+for two equally likely points $X=\pm a$ and observation $y=0$
+one gets $R=a^2/\lambda^2$. This is \emph{not a clean point} of this two-point example.
+\takeaway{Response is a soft number of directions only in a suitable regime.
+The covariance trace by itself is neither a rank nor a universal dimension.}
+
+\clearpage
+\heading{4. Full as a change of density and as a quadratic energy}{Why the second moment around the query is related precisely to dimension}
+
+Let $\rho_\lambda$ be the density of $Y_\lambda$, and
+$s_\lambda(y)=\nabla_y\log\rho_\lambda(y)$ its score, i.e.\ the vector
+of spatial derivatives of the log-density. $\Delta=\sum_j\partial_{y_j}^2$.
+\begin{align}
+ b_\lambda(y)-y&=\lambda^2s_\lambda(y), \label{eq:tweedie}\\
+ R_\lambda(y)&=D+\lambda^2\Delta\log\rho_\lambda(y), \label{eq:scoreR}\\
+ C_\lambda(y)&=\lambda^2\norm{s_\lambda(y)}^2, \label{eq:scoreC}\\
+ F_\lambda(y)&=D+\lambda^2\frac{\Delta\rho_\lambda(y)}{\rho_\lambda(y)}
+ =D+\partial_{\log\lambda}\log\rho_\lambda(y).
+ \label{eq:scale}
+\end{align}
+In the last derivative $y$ is fixed and only the noise scale changes;
+$\partial_{\log\lambda}=\lambda\partial_\lambda$.
+$R$ sees the curvature of \emph{the logarithm of the smoothed density}, not directly
+the curvature of the data surface. $C$ sees the squared length of its gradient.
+\src{eq:tweedie, eq:gaussian-flipd, eq:master-decomposition}
+\ext{https://pmc.ncbi.nlm.nih.gov/articles/PMC3325056/}{Efron, 2011, Tweedie's Formula and Selection Bias, eq.~(1.4)}
+
+\lead{Connection with LIDL/FLIPD: the scale exponent of local mass}
+For a regular $d$-dimensional geometry the mass in a neighbourhood of radius $\lambda$
+grows as $\lambda^d$, and the Gaussian kernel divides it by $\lambda^D$.
+Under the conditions of the paper's theorem
+\begin{equation}
+ \rho_\lambda(x)\sim A(x)\lambda^{d-D},\qquad
+ D+\partial_{\log\lambda}\log\rho_\lambda(x)\longrightarrow d.
+ \label{eq:scalinglaw}
+\end{equation}
+Convergence of the derivative here is part of the theorem with tail control,
+not a licence to differentiate an arbitrary $o(1)$.
+\ext{https://proceedings.mlr.press/v162/tempczyk22a.html}{LIDL, 2022: dimension through the scale of the smoothed density}
+
+\lead{Connection with the Gibbs distribution: energy around a fixed $y$}
+Write $\mathcal E_y(u)=\norm{u-y}^2/2$ and
+$Q_\lambda(y)=\int e^{-\mathcal E_y(u)/\lambda^2}\mu(du)$, where $\mu$ is the law of the clean data.
+The posterior has weight $e^{-\mathcal E_y(u)/\lambda^2}\mu(du)/Q_\lambda(y)$.
+This is a Gibbs form with ``temperature'' $\lambda^2$. Direct differentiation gives
+\begin{equation}
+ F_\lambda(y)=\partial_{\log\lambda}\log Q_\lambda(y)
+ =\frac{2\E[\mathcal E_y(X)\mid y]}{\lambda^2}.
+ \label{eq:gibbs}
+\end{equation}
+On a flat, locally homogeneous $d$-geometry each quadratic coordinate
+contributes $\lambda^2/2$ to the mean energy. Therefore Full gives $d$.
+This is the concrete meaning of the analogy with equipartition of energy, not a new hypothesis about the network.
+
+\lead{Boundary: the energy has not disappeared, but part of it became a nonzero mean}
+At the end of a homogeneous half-line the conditional $(X-x)/\lambda$ is half-normal
+in the local limit. Therefore
+\begin{equation}
+ R\to1-2/\pi\approx0.3634,\qquad C\to2/\pi\approx0.6366,\qquad F\to1.
+ \label{eq:boundary}
+\end{equation}
+For a smooth boundary of a $d$-dimensional surface this is $R\to d-2/\pi$, $C\to2/\pi$.
+On a homogeneous cone the angles are restricted, but not the Gaussian law of the radius;
+its mean square remains $d$. $C$ returns the part of the second moment
+that vanished when centring around the shifted mean.
+\src{eq:cone-decomposition, eq:tangent-slope}
+
+\clearpage
+\heading{5. MMSE, SURE and information: similar formulas, different questions}{On this page it is critical over which distribution the mean is taken}
+
+\lead{1. What happens if clean queries are replaced by ordinary noisy observations}
+In formula~\eqref{eq:noise} average over the \emph{whole} law
+$Y_\lambda=X+\lambda Z$, drawing both $X$ and $Z$ afresh:
+\begin{equation}
+ \boxed{\E_{Y_\lambda}F_\lambda(Y_\lambda)=\E\norm Z^2=D.}
+ \label{eq:globalF}
+\end{equation}
+This is an exact identity for the correct Gaussian posterior, independent of the data dimension.
+It does \emph{not} assert that $F_\lambda(x)=D$ at a clean point, or that
+the average of $F_\lambda(x+\lambda Z)$ at one fixed $x$ always equals $D$.
+\begin{equation}
+ \E_Y R_\lambda(Y)=\frac{\E\norm{X-b_\lambda(Y)}^2}{\lambda^2},\qquad
+ \E_Y C_\lambda(Y)=D-\E_Y R_\lambda(Y).
+ \label{eq:globalparts}
+\end{equation}
+This is the law of total variance for $Z$: what remained unknown about the noise
+plus what is recovered by its conditional mean. Therefore ``let us just
+compute Full at noisy points'' changes the problem and on average returns $D$.
+
+\lead{2. SURE: the same two parts estimate the reconstruction error}
+Now $h$ is \emph{any fixed, sufficiently regular} reconstruction function,
+not necessarily the exact posterior. Put $R[h]=\tr Jh$,
+$C[h]=\norm{h(y)-y}^2/\lambda^2$. Stein's normalized formula:
+\begin{equation}
+ \operatorname{SURE}_\lambda[h](y)=C[h](y)+2R[h](y)-D,
+ \qquad
+ \E_Y\operatorname{SURE}_\lambda[h](Y)
+ =\frac{\E\norm{h(Y)-X}^2}{\lambda^2}.
+ \label{eq:sure}
+\end{equation}
+It holds first for Gaussian observations of a fixed clean vector,
+and then after averaging over $X$, given the required integrability. $C[h]$ is the discrepancy
+with the observation; $2R[h]$ corrects the optimism of such a check. Here the coefficient
+in front of $R$ equals \emph{two}, not one. This is a risk estimate in expectation, not
+the exact reconstruction error of a given $y$ and not an LID formula.
+\ext{https://www.stat.cmu.edu/~ryantibs/papers/lassodf-aos.pdf}{Tibshirani--Taylor, 2012, \S2.1, eqs.~(8)--(11), exposition of Stein/SURE}
+
+\lead{3. I--MMSE: Response is related to how much information reducing the noise adds}
+Let $\gamma=\lambda^{-2}$, $W_\gamma=\sqrt\gamma X+Z$;
+$I(X;W_\gamma)$ is the mutual information in natural logarithms.
+For $\E\norm X^2<\infty$ the following formula is known:
+\begin{equation}
+ \frac{d}{d\gamma}I(X;W_\gamma)
+ =\frac12\E\norm{X-\E[X\mid W_\gamma]}^2.
+ \label{eq:immse}
+\end{equation}
+Since $W_\gamma=Y_\lambda/\lambda$, passing to our scale gives
+\begin{equation}
+ 2\frac{d}{d\log\gamma}I(X;W_\gamma)=\E_Y R_\lambda(Y).
+ \label{eq:infoR}
+\end{equation}
+This is \emph{our substitution} into I--MMSE: the mean Response measures the rate
+of growth of information as the observation precision increases. This concerns the mean over the noisy law,
+not the local dimension of an individual clean $x$.
+\ext{https://arxiv.org/pdf/cs/0412108}{Guo--Shamai--Verd\'u, 2005, Theorem~2: vector I--MMSE}
+\takeaway{The similarity with SURE and I--MMSE is substantive, but it does not provide a ready-made
+way to select the LID: the problems, coefficients and query distributions differ.}
+
+\clearpage
+\heading{6. What correction explains, and what cannot be learned from it}{Separating the geometry of the correct posterior from errors of the learned function}
+
+\lead{A nonzero mean can be correct even for uniform data}
+For a uniform sphere the mean of the possible surface points usually lies inside it.
+Therefore $b_\lambda(x)\ne x$ is possible without any training error. At a boundary the reason is different:
+the possible points lie predominantly on one side of the query.
+
+For a smooth isolated \emph{interior} patch, with a smooth positive
+density $q$ with respect to surface area, at small $\lambda$:
+\begin{align}
+ b_\lambda(x)-x
+ &=\lambda^2\bigl(\nabla_{\mathcal M}\log q(x)+H(x)/2\bigr)+o(\lambda^2),
+ \label{eq:meancurvature}\\
+ C_\lambda(x)
+ &=\lambda^2\left(\norm{\nabla_{\mathcal M}\log q(x)}^2
+                    +\norm{H(x)}^2/4\right)+o(\lambda^2).
+ \label{eq:Ccurvature}
+\end{align}
+The first vector points \emph{along} the surface towards larger density $q$.
+$H$ is the sum of the normal-curvature vectors over orthonormal tangent
+directions, not the mean over $d$; for a sphere it points inwards.
+These two vectors are perpendicular. Uniformity \emph{with respect to area} kills the first,
+but not the second. Uniformity in a hidden parameter is not necessarily uniformity with respect to area.
+This is a smooth local expansion; a boundary and mixing of neighbouring turns are not described by it.
+\src{eq:second-order-lid}
+{\footnotesize\color{muted}The formulas above complement the paper's expansion
+with its expression through the posterior mean; the derivation is marked in the source map.}\par
+
+\lead{Now replace the exact posterior by a trained network}
+Write $\widehat b_\lambda=b_\lambda+e_\lambda$.
+$e_\lambda(x)$ is the error vector \emph{relative to the correct posterior},
+not relative to the original $x$. For the exact Gaussian posterior $Jb$ is symmetric
+and positive semidefinite; for an arbitrary network this is not guaranteed.
+With exact computation of derivatives:
+\begin{align}
+ \widehat R-R&=\tr Je_\lambda(x), \label{eq:Rerror}\\
+ \widehat C-C&=\frac{2\inner{b_\lambda(x)-x}{e_\lambda(x)}
+                         +\norm{e_\lambda(x)}^2}{\lambda^2}, \label{eq:Cerror}\\
+ \widehat F-d&=(F-d)+\tr Je_\lambda(x)
+     +\frac{2\inner{b_\lambda(x)-x}{e_\lambda(x)}
+                         +\norm{e_\lambda(x)}^2}{\lambda^2}.
+ \label{eq:Ferror}
+\end{align}
+The first error is the already existing difference of the exact Full from $d$ at finite scale.
+The next one is the error of the network's derivatives. The last two are the error in the position of its answer.
+Smallness of $\norm{e_\lambda}$ itself is not sufficient: what matters is $\norm{e_\lambda}/\lambda$
+and $Je_\lambda$. The value error may be small while the derivative is large;
+for example, $e_n(u)=n^{-1}\sin(n^2u)$, but $e_n'(0)=n$.
+\src{eq:learned-affine-error, eq:full-learned-error}
+{\footnotesize\color{muted}Here the equivalent decomposition is written in terms of the posterior.}\par
+
+\lead{When adding $C$ improves the number, without explaining why}
+For $C>0$ at a single point, the comparison of absolute errors is equivalent to
+\begin{equation}
+ |R+C-d|<|R-d|\quad\Longleftrightarrow\quad R<d-C/2.
+ \label{eq:wincondition}
+\end{equation}
+If $R$ is already overestimated, a positive addition will not help. If it is underestimated,
+too large an addition can overshoot $d$. The condition requires knowing $d$:
+this explains the arithmetic of the comparison, it is not a label-free algorithm.
+\takeaway{A small $C$ does not prove a good posterior; a large $C$ does not prove
+a bad one. A diagnosis requires the correct $R,C$ separately or additional information about the geometry.
+Penalizing all of $C$ to zero means penalizing, among other things, correct boundaries and curvature.}
+
+\clearpage
+\heading{7. How the same quantities are read from diffusion and FM}{First translate the model's time into the physical scale, then compute the derivatives}
+
+\lead{Linear diffusion: the original FLIPD}
+Let $Y_t=\psi_tX+\sigma_tZ$, $\psi_t,\sigma_t>0$,
+$\lambda_t=\sigma_t/\psi_t$; $s_t=\nabla_y\log p_t$ is the score of the native $Y_t$.
+At a clean canonical point $x$ the network is evaluated at the \emph{native input} $y=\psi_tx$:
+\begin{equation}
+ R=D+\sigma_t^2\diver_y s_t(y),\qquad
+ C=\sigma_t^2\norm{s_t(y)}^2,\qquad F=R+C.
+ \label{eq:diffusion}
+\end{equation}
+For an output predicting the noise in canonical coordinates,
+$n_\lambda(y)=\E[Z\mid Y_\lambda=y]$:
+\begin{equation}
+ b_\lambda(y)=y-\lambda n_\lambda(y),\qquad
+ R=D-\lambda\diver n_\lambda(y),\qquad C=\norm{n_\lambda(y)}^2.
+ \label{eq:noisehead}
+\end{equation}
+\src{eq:diffusion-interface, eq:tweedie}
+\ext{https://arxiv.org/abs/2406.03537}{Kamkari et al., 2024: FLIPD}
+
+\lead{Independent affine flow matching}
+Let $Y_t=\alpha_tX+\beta_tZ$, $X\perp Z$,
+$v_t(y)=\E[\dot\alpha_tX+\dot\beta_tZ\mid Y_t=y]$ be the exact velocity.
+Write $\lambda_t=\beta_t/\alpha_t$,
+$a_t=\dot\alpha_t/\alpha_t$, $\kappa_t=\partial_t\log\lambda_t\ne0$.
+At fixed $t$ and $y=\alpha_tx$:
+\begin{align}
+ b_{\lambda_t}(x)&=x+\frac{a_ty-v_t(y)}{\alpha_t\kappa_t},\label{eq:FMb}\\
+ R&=D+\frac{Da_t-\diver_yv_t(y)}{\kappa_t},\label{eq:FMR}\\
+ C&=\frac{\norm{a_ty-v_t(y)}^2}{\beta_t^2\kappa_t^2}\quad\text{(Gaussian)},
+ \qquad F=R+C.\label{eq:FMC}
+\end{align}
+In this way different schedules are reduced to the same $b_\lambda$ and the same $R,C$.
+Algebraic equivalence of the exact functions does not guarantee equal quality of the trained networks.
+\src{eq:native-fm-identity, eq:full-vs-variance}
+
+\lead{Rectified: fixing the orientation of time explicitly}
+For $Y_t=tX+(1-t)Z$ the data are at $t\uparrow1$,
+$\lambda_t=(1-t)/t$, native input $y=tx$:
+\begin{equation}
+ R=t[D+(1-t)\diver v_t(tx)],\qquad
+ C=t^2\norm{v_t(tx)-x}^2,\qquad F=R+C.
+ \label{eq:RF}
+\end{equation}
+\src{eq:rectified-lid, eq:rectified-full}
+
+\lead{Why the conditional reconstruction error appears here again}
+If $U_t=\dot\alpha_tX+\dot\beta_tZ$ is the training target of the velocity, then
+\begin{equation}
+ \ell_t^*(y):=\E[\norm{U_t-v_t(y)}^2\mid Y_t=y],\qquad
+ R=\frac{\ell_t^*(y)}{\beta_t^2\kappa_t^2}\quad\text{(Gaussian)}.
+ \label{eq:FMirreducible}
+\end{equation}
+This is the \emph{irreducible conditional risk of the optimal velocity}.
+The loss of a trained $\widehat v$ at the same $y$ equals
+$\ell_t^*(y)+\norm{\widehat v_t(y)-v_t(y)}^2$.
+It cannot automatically be substituted for $\ell_t^*$ or regarded as the exact trace of the network.
+\src{eq:risk-divergence, eq:gaussian-cov-velocity}
+
+\clearpage
+\heading{8. What remains for another kernel and for the Schr\"odinger bridge}{The square and the ordinary covariance are features of the isotropic Gaussian kernel}
+
+\lead{The general additive kernel from the paper's theorem}
+Now $Z$ has density $K$, $Y_\lambda=X+\lambda Z$,
+$\psi_K(z)=\nabla\log K(z)$.
+$Z_y=(y-X)/\lambda$ is considered \emph{under the condition} $Y_\lambda=y$.
+Provided the derivatives are admissible and the required moments are finite:
+\begin{align}
+ Jb_\lambda(y)&=-\Cov(Z_y,\psi_K(Z_y)\mid y),\label{eq:generalJ}\\
+ F_K(y)&:=D+\partial_{\log\lambda}\log\rho_\lambda(y)
+      =\E[-Z_y^\top\psi_K(Z_y)\mid y],\label{eq:generalF}\\
+ R_K(y)&:=\tr Jb_\lambda(y),\qquad
+ C_K(y):=(b_\lambda(y)-y)^\top\nabla\log\rho_\lambda(y),\notag\\
+ F_K(y)&=R_K(y)+C_K(y).\label{eq:generalC}
+\end{align}
+Here $\Cov(A,B)=\E[(A-\E A)(B-\E B)^\top]$.
+In general this is a \emph{cross-covariance}, not the covariance of $X$ with itself.
+$C_K$ need not be a square or be nonnegative.
+Substituting $\psi_K(z)=-z$ returns all the Gaussian formulas of the first pages.
+\src{eq:stein-scale, eq:stein-jacobian, eq:master-decomposition}
+
+For $Z\sim\mathcal N(0,\Omega)$, $\Omega\succ0$, one obtains
+\begin{equation}
+ R=\frac{\tr(\Sigma_\lambda(y)\Omega^{-1})}{\lambda^2},\qquad
+ C=\frac{(b_\lambda(y)-y)^\top\Omega^{-1}(b_\lambda(y)-y)}{\lambda^2}.
+ \label{eq:anisotropic}
+\end{equation}
+These are the previous distances \emph{after whitening the noise}:
+the axes are weighted according to their noise variances, not arbitrary coordinate units.
+Standard independent Gaussian-source rectified flow still has a Gaussian
+canonical channel. The name rectified by itself does not make its kernel non-Gaussian.
+
+\lead{Brownian Schr\"odinger bridge: the same meaning, a different posterior}
+The data are at the terminal $X_T$, the reference diffusion has coefficient $\sqrt\gamma$,
+$\tau=T-t$. $b_t^+(y)$ is the \emph{forward drift}, not a posterior mean.
+$B_t(y)=\E[X_T\mid X_t=y]$ is precisely the posterior mean of the endpoint.
+\begin{align}
+ B_t(y)&=y+\tau b_t^+(y),\qquad
+ JB_t(y)=\frac{\Cov(X_T\mid X_t=y)}{\gamma\tau},\label{eq:SBb}\\
+ R_{\rm SB}&=D+\tau\diver b_t^+(y),\qquad
+ C_{\rm SB}=\frac{\tau}{\gamma}\norm{b_t^+(y)}^2,\label{eq:SBR}\\
+ F_{\rm SB}&=R_{\rm SB}+C_{\rm SB}
+ =\frac{\E[\norm{X_T-y}^2\mid X_t=y]}{\gamma\tau}.\label{eq:SBF}
+\end{align}
+The effective Gaussian scale here is $\sqrt{\gamma\tau}$. The conditional law is proportional to
+$e^{-\norm{z-y}^2/(2\gamma\tau)}G(dz)$: $G$ is the weighted terminal measure
+from the Schr\"odinger potential, not necessarily the data law $\mu_T$ itself.
+The conditions for transferring its local geometry are given in the paper.
+\src{eq:sb-terminal-posterior, eq:sb-denoiser, eq:sb-response, eq:sb-full}
+
+If the current velocity $v_t$ and the score $s_t$ are given, then
+$b_t^+=v_t+(\gamma/2)s_t$.
+The drift cannot be replaced by $v_t$ without a correction: for the current-only endpoint response
+one gets $D+2\tau\diver v_t$, under additional conditions on the backward drift.
+This is a \emph{limit}, not an exact equality with $R_{\rm SB}$ at every $t$.
+\src{eq:sb-nelson, eq:sb-current-response}
+
+\clearpage
+\heading{9. Normalizing flows and the source map}{We do not attribute a covariance meaning to an arbitrary Jacobian}
+
+\lead{A family of densities with a known noise scale}
+Let $T_\lambda$ be an invertible map of a base random variable to the
+density $p_\lambda$. In the paper this map is called $F_\varepsilon$;
+here $T$ avoids the clash with Full. Put
+\begin{equation}
+ a=\log\lambda,\qquad
+ u_\lambda(y)=(\partial_aT_\lambda)(T_\lambda^{-1}(y)),\qquad
+ s_\lambda(y)=\nabla\log p_\lambda(y).
+ \label{eq:NFsetup}
+\end{equation}
+$u_\lambda$ is the velocity of change of coordinates when the \emph{scale} changes,
+not necessarily a training velocity or physical time. The continuity equation gives
+\begin{equation}
+ D+\partial_a\log p_\lambda(x)
+ =D-\diver u_\lambda(x)-u_\lambda(x)^\top s_\lambda(x).
+ \label{eq:NFfixed}
+\end{equation}
+This is the derivative of the density at a \emph{fixed} $x$.
+If $p_\lambda=K_\lambda*\mu$ and the conditions of the endpoint theorem hold,
+the right-hand side converges to $d$. But its two terms separately
+do \emph{not} have to coincide with the posterior $R$ and the posterior $C$:
+different transports can have the same marginal densities.
+
+For a moving point $x_\lambda=T_\lambda(z)$ with fixed $z$ one has instead
+\begin{equation}
+ D+\frac{d}{da}\log p_\lambda(x_\lambda)
+ =D-\diver u_\lambda(x_\lambda)
+ =D-\partial_a\log|\det DT_\lambda(z)|.
+ \label{eq:NFmaterial}
+\end{equation}
+This is a different derivative. The term $u^\top s$ in the fixed-point formula cannot be dropped.
+\src{eq:nf-fixed-readout, eq:nf-material-readout}
+
+\lead{When divergence without the score does become a dimension counter}
+Under the special normalized endpoint collapse from the paper, the normal directions
+contract exactly with the scale $\lambda$, the tangent ones are preserved, and
+\begin{equation}
+ Ju_\lambda(x)\to P_{\rm collapse},\qquad
+ D-\diver u_\lambda(x)\to d.
+ \label{eq:NFprojector}
+\end{equation}
+$P_{\rm collapse}$ is a possibly oblique projector of rank $D-d$.
+For time $t$ with $\kappa_t=\partial_t\log\lambda_t$ this is
+$D-\diver v_t(x)/\kappa_t$.
+The full normal-form conditions are needed, including control of the scale derivatives;
+a single large/small determinant is not sufficient. A fixed regular NF
+with a positive continuous density has infinitesimal LID $D$.
+\src{eq:nf-normal-form, eq:nf-native-lid, eq:cnf-native-lid; prop:nf-obstruction}
+
+\lead{Where to check the formulas}
+{\small
+The main source is the current \href{../../paper/eng/main.tex}{English manuscript}:
+Setup, Endpoint Geometry, Model Interfaces; appendices Gaussian Equivalences,
+Additional Error and Trace-Estimation Details, Higher-Order Bias.
+The grey captions in the note give the exact \texttt{label}s of the formulas, not PDF numbers that go out of date.
+The \href{SOURCE_MAP.md}{map of this note} marks which equalities are rewritten from the paper,
+which are derived here and which connections are added from other literature.
+
+\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC3325056/}{Efron (2011)}:
+posterior mean through the score.
+\href{https://www.stat.cmu.edu/~ryantibs/papers/lassodf-aos.pdf}{Tibshirani--Taylor (2012), \S2.1}:
+trace, degrees of freedom and SURE.
+\href{https://arxiv.org/pdf/cs/0412108}{Guo--Shamai--Verd\'u (2005), Theorem 2}:
+vector I--MMSE.
+\href{https://proceedings.mlr.press/v162/tempczyk22a.html}{LIDL (2022)} and
+\href{https://arxiv.org/abs/2406.03537}{FLIPD (2024)}:
+smoothing scale and LID estimation.
+}
+
+\takeaway{A useful reading order: first ``which points are possible given the observation'',
+then ``from which centre we measure distances'', then ``why at this scale
+each direction should contribute one''. Only after that: how the network
+computes these quantities and what error it adds to them.}
+\end{document}

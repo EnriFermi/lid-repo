@@ -1,0 +1,285 @@
+\section{Local geometry: plane, manifold, boundary and cone}
+\label{sec:geometry}
+
+\begin{corollary}[At a regular point the dimension of the manifold is recovered]
+Suppose that near $x$ the data have a continuous positive density on an
+embedded $C^1$ submanifold $\mathcal M$ of dimension $m$, and $x$ is
+an interior point of it. Let A2--A3 hold for the channel.
+Then $R(x,\eps)\to m$ and $F(x,\eps)\to m$.
+If the kernel is radial, then additionally $Jb_\eps(x)\to P_{T_x\mathcal M}$.
+\end{corollary}
+We explain both steps: why a flat tangent object gives a projector
+and why it arises upon magnification of a smooth manifold.
+
+\subsection{Why the Jacobian recovers the tangent plane}
+
+Let $T$ be a linear $d$-dimensional space with orthonormal basis $U$,
+and $\nu_x(A)=c\sigma_T(A)$, where
+$\sigma_T(A)=\int_{\R^d}\mathbf1_A(Uz)\,\dd z$.
+$\sigma_T$ is the ordinary volume on the plane; $d=d(x)$ by A1.
+Choose coordinates $T\oplus T^\perp$, that is, $z=(z_T,0)$ on $T$.
+In the limiting posterior $Z$ always belongs to $T$.
+Therefore the normal rows of $A=-\Cov(Z,\psi_K(Z))$ are zero.
+
+For $j\le d$ we integrate the derivative over the whole tangent coordinate:
+\[
+ \int_{\R^d}\partial_j K(z_T,0)\,\dd z_T=0.
+\]
+The boundary values vanish because of the tail conditions.
+Consequently the tangent part of the mean score $\mathbf g$ is zero, that is,
+$\mathbf g\perp T$. Meanwhile $\mathbf m=\E Z\in T$,
+hence $\mathbf m^\top\mathbf g=0$.
+
+For $i,j\le d$ similarly
+\[
+ \begin{aligned}
+ 0&=\int_{\R^d}\partial_j\{z_iK(z_T,0)\}\,\dd z_T\\
+ &=\delta_{ij}\int_{\R^d}K(z_T,0)\,\dd z_T+
+   \int_{\R^d}z_i\partial_jK(z_T,0)\,\dd z_T.
+ \end{aligned}
+\]
+After dividing by the normalization we obtain the tangent block $I_d$.
+Thus
+\begin{equation}
+ A=\begin{pmatrix}I_d&B\\0&0\end{pmatrix},\qquad
+ A^2=A,\qquad \rank A=\tr A=d.
+ \label{eq:tangent-projector-notes}
+\end{equation}
+The rank equals $d$ because the image lies in $T$ and contains all $d$
+tangent basis vectors.
+For a radial $K(z)=k(\norm z)$ the normal derivative
+on $T$ is zero; then $B=0$ and $A=P_T$.
+
+\begin{example}[An oblique projector under correlated noise]
+Let $D=2$, $T$ the horizontal axis, and the noise Gaussian with
+covariance $\Sigma=\begin{psmallmatrix}1&c\\c&1\end{psmallmatrix}$,
+$|c|<1$. For a constant density on the line the posterior mean has the form
+$b(r)=(r_1-cr_2,0)$: for a given normal noise $Z_2=r_2/\eps$
+the expected tangent noise equals $cZ_2$.
+Then
+$Jb=\begin{psmallmatrix}1&-c\\0&0\end{psmallmatrix}$.
+The trace still equals one, although the matrix is not orthogonal.
+A constant density on an infinite line is here a local
+measure, not a normalized probability; this is the exact tangent model.
+\end{example}
+
+\subsection{A smooth manifold: checking the assumptions in coordinates}
+
+We move $x$ to zero. In a small neighbourhood a smooth surface
+is represented by a graph
+\[
+ \phi(u)=Uu+\eta(u),\quad u\in\R^d,\quad
+ \eta(0)=0,\quad D\eta(0)=0.
+\]
+The columns of $U$ form an orthonormal tangent basis.
+Under $C^2$ smoothness $\eta(u)=O(\norm u^2)$.
+The area factor of the graph from \eqref{eq:area-jacobian-definition} equals
+\[
+ J_\phi(u)=\sqrt{\det(D\phi(u)^\top D\phi(u))},\qquad J_\phi(0)=1.
+\]
+This is the volume of the parallelepiped spanned by the columns of $D\phi$.
+
+For a continuous surface density $\pM>0$ and a compactly supported $f$:
+\begin{align}
+ \eps^{-d}\int f(\phi(u)/\eps)\pM(\phi(u))J_\phi(u)\dd u
+ &=\int f\left(Uz+\frac{\eta(\eps z)}{\eps}\right)
+       \pM(\phi(\eps z))J_\phi(\eps z)\dd z\notag\\
+ &\longrightarrow \pM(0)\int f(Uz)\dd z.
+\end{align}
+We set $u=\eps z$, and the factor $\eps^d$ cancelled.
+Each of the three factors has a limit: the graph straightens,
+the density tends to $\pM(0)$, the area factor tends to one.
+Hence $\nu_x(A)=\pM(x)\sigma_{T_x\mathcal M}(A)$.
+
+For the density the same computation gives
+\[
+ \rho_\eps(0)=\eps^{d-D}\int
+ K\left(-Uz-\frac{\eta(\eps z)}{\eps}\right)
+ \pM(\phi(\eps z))J_\phi(\eps z)\dd z+\mathrm{Tail}_\eps,
+\]
+whence
+\begin{equation}
+ \rho_\eps(x)=\eps^{d-D}\{\pM(x)c_{K,T}+o(1)\},\qquad
+ c_{K,T}=\int_{\R^d}K(-Uz)\dd z.
+ \label{eq:chart-density}
+\end{equation}
+The contribution from outside the chart vanishes by A2. For a Gaussian $K$
+$c_{K,T}=(2\pi)^{-(D-d)/2}$.
+
+For the derivative we use the signed kernel
+$\mathcal DK(z)=-DK(z)-z^\top\nabla K(z)$.
+The same computation applies to $\mathcal DK$, and
+$\int_{\R^d}\mathcal DK(-Uz)\,\dd z=(d-D)c_{K,T}$.
+This proves the limit of the slope without requiring derivatives of $\pM$ far from $x$.
+
+\subsection{The reconstruction in magnified coordinates}
+
+Define $H_\eps(a)=b_\eps(\eps a)/\eps$.
+Under local control of the first derivatives of the kernel
+\[
+ H_\eps(a)\longrightarrow
+ H_0(a)=U\frac{\int zK(a-Uz)\dd z}{\int K(a-Uz)\dd z}.
+\]
+For a conclusion about derivatives, convergence together with them is needed
+(local $C^1$ convergence); it follows under a corresponding
+uniform majorant near $a=0$.
+The theorem of Section~\ref{sec:theorem} proves the needed Jacobian at the point
+also directly, without strengthening to a whole neighbourhood.
+
+Decompose $a=Ua_T+Na_N$ and substitute $z=a_T+w$:
+\[
+ H_0(a)=Ua_T+
+ U\frac{\int wK(Na_N-Uw)\dd w}{\int K(Na_N-Uw)\dd w}.
+\]
+The tangent shift passes through as $Ua_T$; the second part depends only
+on the normal coordinate. Radiality kills its odd numerator.
+Finally, the chain rule gives
+$J_aH_\eps(0)=J_rb_\eps(0)$: the scaling of the input and of the output cancels.
+We obtain the same projector \eqref{eq:tangent-projector-notes}.
+
+\subsection{Rectifiable sets and mixtures of dimensions}
+
+A countably $d$-rectifiable set is covered, except for a region of zero
+$d$-dimensional area, by countably many Lipschitz images of subsets of $\R^d$.
+Lipschitz means that distances are not stretched by more than
+a fixed factor.
+Definitions of a Lipschitz map and of countable rectifiability:
+\sref{lipschitz}, \sref{rectifiable}.
+The needed fact of geometric measure theory is formulated as follows:
+set $\sigma_E(A)=\mathcal H^d(A\cap E)$ and
+$\mu(A)=\Int{\sigma_E}{\mathbf1_A\theta}$.
+If $E$ is countably $d$-rectifiable, $\sigma_E$ is locally finite,
+$\theta$ is locally integrable and $0<\theta(x)<\infty$ almost everywhere,
+then at almost every point
+\[
+ \Int{\nu_{x,\eps}}{f}\longrightarrow
+ \theta(x)\int_{\R^d} f(U_xz)\,\dd z,
+ \qquad f\in C_c(\R^D).
+\]
+Here the columns of $U_x$ form an orthonormal basis of the approximate
+tangent plane $T_xE$; its existence almost everywhere is part
+of the theorem on rectifiable sets that is used.
+The precise formulation with tangent planes: \sref{rectifiabletangent}.
+The meaning of ``almost every'' is that the exception has $\mu$-measure zero.
+
+Why this is true: Lipschitz maps are differentiable almost everywhere;
+at points of nondegenerate differential the map becomes
+linear after magnification. The differentiation theorem for integrals means that at a typical
+point the averaged error of replacing $\theta$ by the constant $\theta(x)$ vanishes.
+The area formula converts the integral over a chart into the area of the image.
+This yields the same computation as for a $C^1$ graph.
+These three standard facts explain the use of rectifiability;
+the paper uses them as basic results of analysis.
+They are Rademacher's theorem (\sref{rademacher}), the theorem on differentiation
+of measures (\sref{differentiation}) and the area formula (\sref{area}).
+After an additional check of A2 both estimators give $d$ almost everywhere.
+At singular points, for example at a vertex, a separate geometry is needed.
+
+Let $\mu=\sum_j\pi_j\mu_j$ be a mixture of components.
+If a component of dimension $d_i$ is isolated around $x$, the tails of the others
+vanish and $d_i$ is recovered.
+If several regular components pass through $x$, then
+\[
+ \rho_\eps(x)\sim\sum_j c_j\eps^{d_j-D},\qquad c_j>0.
+\]
+The smallest $d_j$ dominates. Under control of the derivatives the density branch
+returns this minimum. This is consistent with the mass exponent of the whole mixture,
+but does not give the dimension of each participating surface separately.
+The sum of two complete intersecting lines is homogeneous of degree one:
+the trace may be one, although the response matrix is no longer required to be a projector.
+
+\subsection{The boundary: computing the Response deficit}
+\label{sec:boundary}
+
+At a smooth boundary the tangent object is a half-space in $T$.
+It is now more convenient to use the displacement of the clean point $W=(X-x)/\eps=-Z$.
+For a Gaussian kernel the limiting $W$ is a standard Gaussian
+in $T\simeq\R^d$, conditioned on $W_1\ge0$.
+The first coordinate has density
+$2(2\pi)^{-1/2}e^{-w^2/2}$ for $w\ge0$.
+We compute:
+\[
+ \E W_1=\frac{2}{\sqrt{2\pi}}\int_0^\infty we^{-w^2/2}\dd w
+ =\sqrt{\frac2\pi},\qquad \E W_1^2=1.
+\]
+Consequently $\Var W_1=1-2/\pi$.
+The remaining $d-1$ coordinates have zero means and unit variances:
+\begin{equation}
+ R(x,\eps)\to d-\frac2\pi,\quad
+ \frac{\norm{b_\eps(x)-x}^2}{\eps^2}\to\frac2\pi,\quad
+ F(x,\eps)\to d.
+ \label{eq:boundary-values}
+\end{equation}
+For an endpoint of a curve Response gives $0.36338\ldots$, Correction gives
+$0.63662\ldots$, Full gives $1$.
+This is an exact geometric effect, not a deficiency of the neural network.
+The mean of the clean point points into the half-space;
+the mean of the reflected noise $Z$ points in the opposite direction.
+
+\subsection{The whole transition curve near the boundary}
+
+For a constant measure on the half-line $u\ge0$
+$\rho_\eps(r)\propto\Phi(r/\eps)$, where
+$\phi(a)=(2\pi)^{-1/2}e^{-a^2/2}$ and
+$\Phi(a)=\int_{-\infty}^a\phi(z)\dd z$.
+Again this is a local unnormalized model.
+Let $a=r/\eps$, $M(a)=\phi(a)/\Phi(a)$.
+Then
+\[
+ b_\eps(r)=r+\eps M(a),\qquad
+ M'(a)=-aM(a)-M(a)^2.
+\]
+Therefore in one dimension
+\begin{equation}
+ R=1-aM-M^2,\qquad C=M^2,\qquad F=1-aM.
+ \label{eq:boundary-profile}
+\end{equation}
+In the interior, at fixed $r>0$ and $\eps\to0$, $a\to+\infty$
+and all corrections vanish. At the boundary itself, $a=0$, we get
+\eqref{eq:boundary-values}. At a distance of order $\eps$ from the boundary
+a whole transition curve persists, so ``sufficiently small noise''
+depends on the location of the query.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.94\linewidth]{figures/boundary_profile.pdf}
+\caption{The exact formulas \eqref{eq:boundary-profile} for the tangent model of
+the half-line. The horizontal axis is the distance of the query into the support,
+divided by the noise $\eps$. This is an analytic example; results of a trained
+model are not used here.}
+\end{figure}
+
+\subsection{The cone: the radius does not change, the direction does}
+
+Let the tangent object be a $d$-dimensional cone $C\subset T$
+containing a positive fraction of directions.
+We additionally require
+\[
+ \lim_{R\to\infty}\sup_{\eps<\eps_0}
+ \Int{\nu_{x,\eps}}{\mathbf1_{\{\norm w>R\}}
+ (1+\norm w^2)e^{-\norm w^2/2}}=0.
+\]
+This ensures convergence of the first two posterior moments.
+Let $W_C$ be a standard Gaussian in $T$ restricted to $C$.
+Then
+\[
+ R(x,\eps)\to\tr\Cov(W_C),\qquad
+ C_\eps(x)\to\norm{\E W_C}^2.
+\]
+Write the standard Gaussian vector as $W=R\Theta$.
+The radius $R=\norm W$ and the direction $\Theta$ are independent: the density
+in polar coordinates factorizes into
+$r^{d-1}e^{-r^2/2}\dd r$ and the uniform angular measure.
+The condition $W\in C$ restricts only $\Theta$.
+Therefore $\E\norm{W_C}^2=\E R^2=d$, and
+\begin{equation}
+ \tr\Cov(W_C)+\norm{\E W_C}^2=d.
+ \label{eq:cone-sum}
+\end{equation}
+For an orthant angle with $k$ independently restricted coordinates
+the Response deficit equals $2k/\pi$.
+For a symmetric cone $C=-C$ the mean is zero, and Response also gives $d$.
+For a general kernel the equality of the density limit still follows from
+homogeneity, but the Gaussian formula for the sum of the variance and the squared mean
+is no longer applicable.
+
+\src{Tangent recovery; geometric consequences; rectifiable measures and separated strata; Gaussian boundary and tangent-cone theorems.}

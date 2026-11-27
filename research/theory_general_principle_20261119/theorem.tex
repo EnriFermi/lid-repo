@@ -1,0 +1,498 @@
+% =============================================================================
+% Proposed extension of the master theorem (density part) beyond C^1 kernels.
+% Status: PROPOSAL, not part of the submitted manuscript.
+% The preamble below only makes this file compile on its own; it repeats the
+% macros of paper/eng_claude_cut_clean/main.tex.  To insert the material into
+% the manuscript, copy everything between "BEGIN INSERT" and "END INSERT".
+% Numerical checks: ex*.py and *_results.json in this folder.  A Russian
+% explanation was returned to the parent session (see the discussion.md entry
+% of 2026-11-19, "what the density-slope criterion needs in general").
+% =============================================================================
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{enumitem}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diver}{\operatorname{div}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\Oh}{\mathcal{O}}
+\newcommand{\oh}{o}
+% macros used only by the new material
+\newcommand{\Tan}{\mathcal{T}}
+\newcommand{\RV}{\mathrm{RV}}
+\begin{document}
+
+% ============================== BEGIN INSERT ==================================
+\section{The Density-Slope Criterion: One Condition for Smooth and Non-Smooth Kernels}
+\label{app:general-kernels}
+
+\Cref{thm:transfer} differentiates the kernel, so it needs a $C^1$ profile and does not cover uniform-ball noise, for which \citet{leung2025convolutions} prove the same limit on smooth manifolds. Both results are instances of one statement, \cref{thm:unified}, which rests on three facts.
+\begin{enumerate}[label=(\arabic*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item The readout is the elasticity in $\eps$ of the kernel-weighted mass $\Phi_K(\eps)=\E_{X\sim\mu}[K((x-X)/\eps)]$, for any kernel \eqref{eq:elasticity}.
+ \item If the magnified data are asymptotically invariant under a further zoom (assumption (A1$'$) below, weaker than (A1)), then $\Phi_K$ is regularly varying of index $d$ for every kernel that is continuous where the data are. No smoothness is used and the uniform ball is included: the criterion holds for finite differences of $\log\rho_\eps$.
+ \item The derivative form holds if and only if differentiation in scale commutes with $\eps\downarrow0$ (condition \eqref{eq:commute}). Dilating the kernel is the same as dilating the data, so this one condition can be met by regularity of the kernel along rays (as in \cref{thm:transfer}), by regularity of the data along rays (as in \citealp{leung2025convolutions}), or by any combination. These are ways of verifying one hypothesis, not separate cases of the theorem.
+\end{enumerate}
+The later subsections give the sharp form for kernels that depend on one gauge (with an equivalence for Gaussian noise), the necessity of (A1$'$), geometric conditions under which the data carry the derivative, and examples. Nothing here concerns the split into Response and correction, except \cref{prop:uniform-response}.
+
+Throughout, $\mu$ is a Borel probability measure on $\R^D$, $x\in\supp\mu$, $d\in[0,\infty)$, $B(x,r)$ is the closed ball, and
+\[
+ m_x(r)=\mu(B(x,r))>0,\qquad
+ \bar\nu_{x,\eps}=\frac{(T_{x,\eps})_\#\mu}{m_x(\eps)},\qquad T_{x,\eps}(u)=\frac{u-x}{\eps},
+\]
+so that $\bar\nu_{x,\eps}(B(0,1))=1$; as in \cref{app:assumptions}, $\check\nu(A)=\nu(-A)$. Convergence of measures is against continuous compactly supported functions (vague convergence). A locally finite measure $\nu$ is $d$-homogeneous if $\nu(aA)=a^d\nu(A)$ for $a>0$.
+
+\subsection{The readout is the elasticity of a kernel-weighted mass}
+
+For a locally bounded Borel kernel $K\ge0$ on $\R^D$ with $\Phi_K<\infty$ below, and additive noise $Y_\eps=X+\eps Z$, $Z\sim K$, define the \emph{kernel mass}
+\begin{equation}
+ \Phi_K(\eps)=\E_{X\sim\mu}\!\left[K\!\left(\frac{x-X}{\eps}\right)\right]
+ =\int K\!\left(\frac{x-u}{\eps}\right)\mu(\dd u)
+ =\eps^{D}\rho_\eps(x)\cdot\Bigl(\textstyle\int K\Bigr),
+ \label{eq:kernel-mass}
+\end{equation}
+where the last factor is the normalising constant of $K$ and cancels below. For $h\ne0$ define the \emph{secant readout}
+\begin{equation}
+ \mathcal R_{\eps,h}^{\rm dens}(x)
+ =D+\frac{\log\rho_{\eps e^{h}}(x)-\log\rho_\eps(x)}{h}
+ =\frac{\log\Phi_K(\eps e^{h})-\log\Phi_K(\eps)}{h}.
+ \label{eq:secant-readout}
+\end{equation}
+Whenever $\eps\mapsto\rho_\eps(x)$ is differentiable at $\eps$,
+\begin{equation}
+ \mathcal R_\eps^{\rm dens}(x)=\lim_{h\to0}\mathcal R_{\eps,h}^{\rm dens}(x)
+ =\frac{\eps\,\Phi_K'(\eps)}{\Phi_K(\eps)}.
+ \label{eq:elasticity}
+\end{equation}
+Both identities are immediate from $\log\rho_\eps(x)=-D\log\eps+\log\Phi_K(\eps)+\mathrm{const}$ and need no regularity of $K$. For the uniform ball, $\Phi_K=m_x$ and \eqref{eq:elasticity} reads $\mathcal R_\eps^{\rm dens}(x)=\eps m_x'(\eps)/m_x(\eps)$. Uniform noise is the elementary case rather than an exception: by the layer-cake formula $K=\int_0^\infty\mathbf 1_{\{K>c\}}\,\dd c$ and Tonelli's theorem,
+\begin{equation}
+ \Phi_K(\eps)=\int_0^{\infty}\mu\bigl(x-\eps\{K>c\}\bigr)\,\dd c
+ \label{eq:layer-cake}
+\end{equation}
+for every kernel $K\ge0$, so every kernel mass is a superposition of the masses of the sets $x-\eps\{K>c\}$, and a uniform kernel is the one whose superlevel sets all coincide.
+
+\begin{definition}[Convergence of the readout]
+\label{def:uniform-readout}
+The density readout \emph{converges to $d$ at $x$} if
+\begin{equation}
+ \lim_{h_0\downarrow0}\ \limsup_{\eps\downarrow0}\ \sup_{0<|h|\le h_0}
+ \bigl|\mathcal R_{\eps,h}^{\rm dens}(x)-d\bigr|=0.
+ \label{eq:uniform-readout}
+\end{equation}
+\end{definition}
+This implies $\mathcal R_\eps^{\rm dens}(x)\to d$ along all $\eps\downarrow0$ at which the derivative exists, the same for the upper and lower Dini derivatives where it does not, and $\mathcal R_{\eps,h}^{\rm dens}(x)\to d$ for every fixed $h\ne0$ (write a secant of length $h$ as an average of $n$ secants of length $h/n$). Conversely, if $\Phi_K$ is $C^1$ and $\mathcal R_\eps^{\rm dens}(x)\to d$, then \eqref{eq:uniform-readout} holds by the mean value theorem. For $C^1$ kernels covered by \cref{thm:transfer}, \cref{def:uniform-readout} is therefore the conclusion of that theorem.
+
+\begin{definition}[Regular variation and thin shells]
+\label{def:rv}
+A function $f:(0,r_0)\to(0,\infty)$ is \emph{regularly varying of index $d$ at $0$}, $f\in\RV_d$, if $f(ar)/f(r)\to a^d$ as $r\downarrow0$ for every $a>0$. A \emph{gauge} is a continuous function $g:\R^D\to[0,\infty)$ with $g(az)=a\,g(z)$ for $a>0$ and $g(z)>0$ for $z\ne0$; its mass function is $m_g(r)=\mu(\{u:g(x-u)\le r\})$. The data satisfy the \emph{shell condition of index $d$ for $g$} if
+\begin{equation}
+ \lim_{(r,h)\to(0,0),\,h\ne0}\ \frac{m_g(re^{h})-m_g(r)}{h\,m_g(r)}=d.
+ \label{eq:shell-gauge}
+\end{equation}
+\end{definition}
+For $g=\norm{\cdot}$, $m_g=m_x$ counts neighbours in a ball, and \eqref{eq:shell-gauge} says that a shell of small relative thickness $h$ at a small radius $r$ carries the fraction $d\,h$ of the mass of the ball, to first order and uniformly. If $m_g$ is locally absolutely continuous, \eqref{eq:shell-gauge} is equivalent to $r\,m_g'(r)/m_g(r)\to d$ (essential limit), which is the limit used as the definition of local intrinsic dimensionality in the extreme-value literature. Condition \eqref{eq:shell-gauge} implies $m_g\in\RV_d$; the converse is false (\cref{ex:shell-fails}).
+
+We use two elementary facts for a nondecreasing $m\in\RV_d$ with $m\le1$: the convergence $m(ar)/m(r)\to a^d$ is uniform for $a$ in compact subsets of $(0,\infty)$, because monotone functions converging pointwise to a continuous limit converge locally uniformly; and for every $\delta>0$ there are $C_\delta,r_\delta>0$ with
+\begin{equation}
+ m(ar)\le C_\delta\,a^{d+\delta}\,m(r)\qquad(a\ge1,\ 0<r\le r_\delta).
+ \label{eq:potter}
+\end{equation}
+Indeed, choose $r_\delta$ with $m(2r)\le2^{d+\delta}m(r)$ for $r\le r_\delta$. Iterating gives $m(ar)\le(2a)^{d+\delta}m(r)$ when $ar\le r_\delta$. When $ar>r_\delta$, the same bound with $a'=r_\delta/r$ gives $m(r)\ge(2r_\delta/r)^{-d-\delta}m(r_\delta)$, hence $m(ar)\le1\le(2a)^{d+\delta}m(r)/m(r_\delta)$.
+
+\subsection{One condition for all kernels}
+
+\begin{definition}[Homogeneous tangents]
+\label{def:zoom}
+\textbf{(A1$'$)} holds at $x$ with exponent $d$ if $\limsup_{r\downarrow0}m_x(2r)/m_x(r)<\infty$ and every vague limit point of $\bar\nu_{x,\eps}$ as $\eps\downarrow0$ is $d$-homogeneous. Let $\Tan_x$ denote the set of these limit points.
+\end{definition}
+The first condition makes the family $\{\bar\nu_{x,\eps}\}$ vaguely relatively compact. Assumption (A1) implies (A1$'$): the blow-ups normalised by $m_x(\eps)=\eps^d(c_x+\oh(1))$ converge to $\nu_x/c_x$. So does convergence of $\bar\nu_{x,\eps}$ to any Radon limit, whose homogeneity is then automatic, by the argument following \eqref{eq:blowup} applied with $m_x$ in place of $\eps^d$. Compared with (A1), (A1$'$) allows a slowly varying factor in the ball mass and a slow drift of the shape (\cref{ex:beyond-a1}).
+
+\begin{lemma}
+\label{lem:zoom}
+Under (A1$'$), $m_x\in\RV_d$; every $\nu\in\Tan_x$ satisfies $\nu(B(0,r))=r^d$ for $r>0$ (so $\nu=\delta_0$ if $d=0$); and $\bar\nu_{x,a\eps}-\bar\nu_{x,\eps}\to0$ vaguely for every $a>0$.
+\end{lemma}
+\begin{proof}
+Let $\bar\nu_{x,\eps_n}\to\nu$. Since $\bar\nu_{x,\eps}(B(0,1))=1$ and the open unit ball has $\bar\nu_{x,\eps}$-mass at most $1$, the portmanteau inequalities give $\nu(B(0,1))\ge1\ge\nu(\{\norm z<1\})$. Homogeneity makes $r\mapsto\nu(B(0,r))=r^d\nu(B(0,1))$ continuous for $d>0$, so spheres are $\nu$-null and $\nu(B(0,1))=1$; for $d=0$ it gives $\nu=c\,\delta_0$ and again $c=1$. Hence $m_x(a\eps_n)/m_x(\eps_n)=\bar\nu_{x,\eps_n}(B(0,a))\to a^d$. Every sequence $\eps_n\downarrow0$ has such a subsequence, so $m_x\in\RV_d$. For $\varphi\in C_c$, the identity
+\[
+ \int\varphi\,\dd\bar\nu_{x,a\eps}=\frac{m_x(\eps)}{m_x(a\eps)}\int\varphi(z/a)\,\bar\nu_{x,\eps}(\dd z)
+\]
+and $\int\varphi(z/a)\,\nu(\dd z)=a^d\int\varphi\,\dd\nu$ show that $\bar\nu_{x,a\eps_n}\to\nu$ as well; since this holds along a subsequence of every sequence, $\bar\nu_{x,a\eps}-\bar\nu_{x,\eps}\to0$.
+\end{proof}
+\begin{remark}[Zoom invariance and a drifting exponent]
+\label{rem:running}
+The doubling condition together with $\bar\nu_{x,a\eps}-\bar\nu_{x,\eps}\to0$ for every $a>0$ (the magnified picture, normalised to unit mass in the unit ball, eventually does not change under a further zoom by a fixed factor) is equivalent to: every limit point of $\bar\nu_{x,\eps}$ is homogeneous, of a degree that may depend on the limit point. (A1$'$) is the case of a common degree $d$. If the degree drifts, for example when $\eps m_x'(\eps)/m_x(\eps)=\tfrac32+\tfrac12\sin\log\log(1/\eps)$, the subsequence argument in the proof of \cref{thm:general-kernel} still shows that $\mathcal R_\eps^{\rm dens}(x)-\log_2[m_x(2\eps)/m_x(\eps)]\to0$ for every kernel without jump part ($n=0$) that satisfies (K1), (K2) and (K4) for all limit points: all such kernels then read the same scale-dependent exponent, which has no limit.
+\end{remark}
+
+\begin{theorem}[Density-slope criterion: one condition]
+\label{thm:unified}
+Assume (A1$'$) at $x$ with exponent $d$. Let $K\ge0$ be a locally bounded Borel kernel such that
+\begin{enumerate}[label=\textup{(V\arabic*)},leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item $K$ is continuous at $\check\nu$-almost every point, for every $\nu\in\Tan_x$ (the kernel is continuous where the data are);
+ \item $\displaystyle\lim_{R\to\infty}\limsup_{\eps\downarrow0}\int_{\norm z>R}K\,\dd\check{\bar\nu}_{x,\eps}=0$ (far data do not contribute);
+ \item $\displaystyle\liminf_{\eps\downarrow0}\Phi_K(\eps)/m_x(\eps)>0$ (the kernel sees the data).
+\end{enumerate}
+For $h\ne0$ let, with $S_b(z)=bz$,
+\begin{equation}
+ A_\eps(h)=\frac{\Phi_K(\eps e^{h})-\Phi_K(\eps)}{h\,m_x(\eps)}
+ =\int\frac{K(e^{-h}z)-K(z)}{h}\,\check{\bar\nu}_{x,\eps}(\dd z)
+ =\int K\,\dd\!\left[\frac{(S_{e^{-h}})_\#\check{\bar\nu}_{x,\eps}-\check{\bar\nu}_{x,\eps}}{h}\right].
+ \label{eq:difference-quotient}
+\end{equation}
+\begin{enumerate}[label=(\alph*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item \emph{(Every such kernel has the right slope between two scales.)} $\Phi_K\in\RV_d$, and $\mathcal R^{\rm dens}_{\eps,h}(x)\to d$ for every fixed $h\ne0$.
+ \item \emph{(The derivative form: one condition.)} The density readout converges to $d$ at $x$ in the sense of \cref{def:uniform-readout} if and only if
+ \begin{equation}
+ \lim_{h_0\downarrow0}\ \limsup_{\eps\downarrow0}\ \sup_{0<|h|,|h'|\le h_0}\bigl|A_\eps(h)-A_\eps(h')\bigr|=0.
+ \label{eq:commute}
+ \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Put $C_\eps=\Phi_K(\eps)/m_x(\eps)=\int K\,\dd\check{\bar\nu}_{x,\eps}$. By (V2), local boundedness of $K$ and the doubling condition, $C_\eps$ is bounded for small $\eps$; by (V3) it is bounded below by some $c>0$.
+
+(a) Let $\eps_n\downarrow0$ and pass to a subsequence with $\bar\nu_{x,\eps_n}\to\nu\in\Tan_x$. Cut the integral off at radius $R$ with a continuous cutoff: the integrals of the bounded, compactly supported, $\check\nu$-almost everywhere continuous integrand converge by (V1), and the tails are small by (V2). Hence $C_{\eps_n}\to\int K\,\dd\check\nu\ge c$. By \cref{lem:zoom}, $\bar\nu_{x,\eps_ne^{h}}\to\nu$ as well, so $C_{\eps_ne^{h}}\to\int K\,\dd\check\nu$, and $m_x(\eps_ne^{h})/m_x(\eps_n)\to e^{dh}$. Therefore
+\[
+ \frac{\Phi_K(\eps_ne^{h})}{\Phi_K(\eps_n)}
+ =\frac{m_x(\eps_ne^{h})}{m_x(\eps_n)}\cdot\frac{C_{\eps_ne^{h}}}{C_{\eps_n}}
+ \longrightarrow e^{dh}.
+\]
+Every sequence has such a subsequence, so $\Phi_K(\eps e^{h})/\Phi_K(\eps)\to e^{dh}$ for every $h$. Thus $\Phi_K\in\RV_d$ and $\mathcal R^{\rm dens}_{\eps,h}(x)=h^{-1}\log[\Phi_K(\eps e^{h})/\Phi_K(\eps)]\to d$.
+
+(b) By definition $\Phi_K(\eps e^{h})/\Phi_K(\eps)=1+h\,A_\eps(h)/C_\eps$, so
+\begin{equation}
+ \mathcal R^{\rm dens}_{\eps,h}(x)=\frac1h\log\Bigl(1+h\,\frac{A_\eps(h)}{C_\eps}\Bigr),
+ \qquad
+ \frac{A_\eps(h)}{C_\eps}=\frac{e^{h\mathcal R^{\rm dens}_{\eps,h}(x)}-1}{h},
+ \label{eq:readout-from-quotient}
+\end{equation}
+and by (a), $A_\eps(h)/C_\eps\to(e^{dh}-1)/h$ for each fixed $h\ne0$. Assume \eqref{eq:commute}. Given $\eta>0$ choose $h_0\in(0,1]$ with $|(e^{dh_0}-1)/h_0-d|\le\eta$ and $\limsup_{\eps\downarrow0}\sup_{0<|h|,|h'|\le h_0}|A_\eps(h)-A_\eps(h')|\le\eta$. Then for all small $\eps$ and all $0<|h|\le h_0$,
+\[
+ \Bigl|\frac{A_\eps(h)}{C_\eps}-d\Bigr|
+ \le\frac{|A_\eps(h)-A_\eps(h_0)|}{c}
+ +\Bigl|\frac{A_\eps(h_0)}{C_\eps}-\frac{e^{dh_0}-1}{h_0}\Bigr|+\eta
+ \le\frac{2\eta}{c}+2\eta ,
+\]
+and the first identity in \eqref{eq:readout-from-quotient} gives $|\mathcal R^{\rm dens}_{\eps,h}(x)-d|\le C(\eta+h_0)$ with a constant $C$ independent of $\eta,h_0$. This is \eqref{eq:uniform-readout}. Conversely, if \eqref{eq:uniform-readout} holds, the second identity in \eqref{eq:readout-from-quotient} gives $A_\eps(h)/C_\eps=d+\oh(1)+\Oh(h_0)$ uniformly in $0<|h|\le h_0$, and \eqref{eq:commute} follows because $C_\eps$ is bounded.
+\end{proof}
+
+\begin{remark}[Reading condition \eqref{eq:commute}]
+\label{rem:commute}
+Condition \eqref{eq:commute} says that the difference quotients of the kernel mass in $\log\eps$ converge as the step tends to zero, uniformly for small $\eps$: the limits $h\to0$ (differentiation in scale) and $\eps\downarrow0$ (vanishing noise) commute. Without it, part (a) still gives the criterion in the finite-difference form used when $\log\rho_\eps$ is regressed on $\log\eps$ over several scales. The condition concerns the pair (kernel, data), not the kernel alone, and it is linear in $K$. By the last expression in \eqref{eq:difference-quotient}, the difference quotient along dilations may be applied to the kernel or to the magnified data; in polar coordinates $A_\eps(h)$ pairs the variation of $K$ along each ray with the mass of the magnified data on ray segments of logarithmic length $h$, per unit length. Hence \eqref{eq:commute} holds for all data when $K$ is absolutely continuous along rays with an almost everywhere continuous radial derivative, and for a uniform kernel on a set it is exactly a statement about the mass of the data in thin shells around the boundary of that set (\cref{thm:general-kernel}); \cref{prop:polar} gives geometric conditions for the latter. Part (a) is an Abelian statement for the multiplicative convolution $\Phi_K$ of kernel and data; \cref{thm:gauge}(c) and \cref{thm:necessity} are Tauberian converses.
+\end{remark}
+
+\begin{corollary}[Verifying \eqref{eq:commute}: the scale derivative carried by the kernel, by the data, or by both]
+\label{thm:general-kernel}
+Assume (A1$'$) at $x$ with exponent $d$. Let
+\[
+ K=K_{\rm a}+\sum_{i=1}^{n}c_i\mathbf 1_{E_i}\ \ge0,\qquad c_i\in\R,
+\]
+where
+\begin{enumerate}[label=\textup{(K\arabic*)},leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item $K_{\rm a}$ is locally bounded and Borel; for every $z\ne0$ the map $s\mapsto K_{\rm a}(e^{-s}z)$ is locally absolutely continuous, with $\frac{\dd}{\dd s}K_{\rm a}(e^{-s}z)=\Lambda K_{\rm a}(e^{-s}z)$ for almost every $s$, where $\Lambda K_{\rm a}$ is a locally bounded Borel function with $\Lambda K_{\rm a}(0)=0$ (for $K_{\rm a}\in C^1(\R^D\setminus\{0\})$, $\Lambda K_{\rm a}(z)=-z^\top\nabla K_{\rm a}(z)$); and $K_{\rm a}$, $\Lambda K_{\rm a}$ are continuous at $\check\nu$-almost every point for every $\nu\in\Tan_x$;
+ \item $\displaystyle\lim_{R\to\infty}\limsup_{\eps\downarrow0}\int_{\norm z>R}\bigl(|K_{\rm a}|+|\Lambda K_{\rm a}|\bigr)\,\dd\check{\bar\nu}_{x,\eps}=0$;
+ \item each $E_i$ is a bounded Borel set, and $M_i(\eps)=\mu(x-\eps E_i)$ satisfies
+ \begin{equation}
+ \lim_{(\eps,h)\to(0,0),\,h\ne0}\ \frac{1}{m_x(\eps)}\left[\frac{M_i(\eps e^{h})-M_i(\eps)}{h}-d\,M_i(\eps)\right]=0;
+ \label{eq:shell-set}
+ \end{equation}
+ \item $\displaystyle\liminf_{\eps\downarrow0}\Phi_K(\eps)/m_x(\eps)>0$.
+\end{enumerate}
+Write $A^{L}_\eps(h)$ for \eqref{eq:difference-quotient} with a kernel $L$ in place of $K$. Then, as $(\eps,h)\to(0,0)$,
+\begin{equation}
+ A^{K_{\rm a}}_\eps(h)-\frac{d\,\Phi_{K_{\rm a}}(\eps)}{m_x(\eps)}\to0
+ \qquad\text{and}\qquad
+ A^{\mathbf 1_{E_i}}_\eps(h)-\frac{d\,M_i(\eps)}{m_x(\eps)}\to0 .
+ \label{eq:two-carriers}
+\end{equation}
+The first limit holds for every data law satisfying (A1$'$): the kernel carries the scale derivative. The second is (K3) itself: the data carry it. Consequently \eqref{eq:commute} holds for $K$, and the density readout of the additive model with kernel $K$ converges to $d$ at $x$ in the sense of \cref{def:uniform-readout}. In particular $\mathcal R_\eps^{\rm dens}(x)\to d$ along every $\eps\downarrow0$ at which $\rho_\eps(x)$ is differentiable in $\eps$.
+\end{corollary}
+
+\begin{proof}
+Write $\Phi_{\rm a}=\Phi_{K_{\rm a}}$ and $\Psi_{\rm a}(\eps)=\int\Lambda K_{\rm a}((x-u)/\eps)\,\mu(\dd u)=m_x(\eps)\int\Lambda K_{\rm a}\,\dd\check{\bar\nu}_{x,\eps}$.
+
+\emph{Step 1 (Euler identity on a homogeneous measure).} Let $\nu\in\Tan_x$. By (K2), local boundedness and the mapping theorem for vague convergence, $\int(|K_{\rm a}|+|\Lambda K_{\rm a}|)\dd\check\nu<\infty$. For $h>0$, homogeneity gives $\int K_{\rm a}(e^{-h}z)\,\check\nu(\dd z)=e^{dh}\int K_{\rm a}\dd\check\nu$, while (K1) and Fubini's theorem give
+\[
+ \int\bigl[K_{\rm a}(e^{-h}z)-K_{\rm a}(z)\bigr]\,\check\nu(\dd z)
+ =\int_0^h\!\!\int\Lambda K_{\rm a}(e^{-s}z)\,\check\nu(\dd z)\,\dd s
+ =\int_0^he^{ds}\,\dd s\int\Lambda K_{\rm a}\,\dd\check\nu.
+\]
+Comparing the two expressions for the left-hand side,
+\begin{equation}
+ \int\Lambda K_{\rm a}\,\dd\check\nu=d\int K_{\rm a}\,\dd\check\nu.
+ \label{eq:euler-ac}
+\end{equation}
+
+\emph{Step 2 (passing to the limit).} We claim $[\Psi_{\rm a}(\eps)-d\,\Phi_{\rm a}(\eps)]/m_x(\eps)\to0$. Otherwise there are $\eta>0$ and $\eps_n\downarrow0$ with $|\int(\Lambda K_{\rm a}-dK_{\rm a})\dd\check{\bar\nu}_{x,\eps_n}|\ge\eta$; pass to a subsequence with $\bar\nu_{x,\eps_n}\to\nu\in\Tan_x$. Cutting off at radius $R$ with a continuous cutoff, the integrals of the bounded, compactly supported, $\check\nu$-almost everywhere continuous integrand converge, and the tails are small by (K2); hence the integral tends to $\int(\Lambda K_{\rm a}-dK_{\rm a})\dd\check\nu=0$ by \eqref{eq:euler-ac}, a contradiction. The same argument shows that $\Phi_{\rm a}/m_x$ and $\Psi_{\rm a}/m_x$ are bounded for small $\eps$.
+
+\emph{Step 3 (finite differences of the absolutely continuous part).} For $u\ne x$, (K1) gives $K_{\rm a}(\frac{x-u}{\eps e^{h}})-K_{\rm a}(\frac{x-u}{\eps})=\int_0^h\Lambda K_{\rm a}(\frac{x-u}{\eps e^{s}})\dd s$; for $u=x$ both sides vanish. By Fubini's theorem, $\Phi_{\rm a}(\eps e^{h})-\Phi_{\rm a}(\eps)=\int_0^h\Psi_{\rm a}(\eps e^{s})\dd s$. By Step~2 and $m_x(\eps e^s)\le Cm_x(\eps)$ for $|s|\le1$ (\cref{lem:zoom}), $\Psi_{\rm a}(\eps e^s)=d\,\Phi_{\rm a}(\eps e^s)+m_x(\eps)\oh(1)$ and $|\Phi_{\rm a}(\eps e^s)-\Phi_{\rm a}(\eps)|\le C|s|m_x(\eps)$, uniformly in $|s|\le1$. Therefore
+\[
+ \frac{\Phi_{\rm a}(\eps e^{h})-\Phi_{\rm a}(\eps)}{h}=d\,\Phi_{\rm a}(\eps)+m_x(\eps)\bigl[\Oh(h)+\oh(1)\bigr].
+\]
+Dividing by $m_x(\eps)$ gives the first limit in \eqref{eq:two-carriers}.
+
+\emph{Step 4 (conclusion).} $\Phi_K=\Phi_{\rm a}+\sum_ic_iM_i$ and $A^{L}_\eps$ is linear in $L$. Adding the first limit and (K3) for each $i$, with $C_\eps=\Phi_K(\eps)/m_x(\eps)$,
+\[
+ A^{K}_\eps(h)=d\,C_\eps+\Oh(h)+\oh(1)\qquad\text{as }(\eps,h)\to(0,0),
+\]
+which gives \eqref{eq:commute}. Since $C_\eps\ge c>0$ for small $\eps$ by (K4), the first identity in \eqref{eq:readout-from-quotient} yields $\mathcal R^{\rm dens}_{\eps,h}(x)=h^{-1}\log(1+h[d+\Oh(h)+\oh(1)])=d+\Oh(h)+\oh(1)$, which is \eqref{eq:uniform-readout}.
+\end{proof}
+
+\begin{remark}[What \cref{thm:general-kernel} contains]
+\label{rem:contains}
+(1) \emph{The density part of \cref{thm:transfer}.} If $K$ is $C^1$ and satisfies (A2), take $n=0$: (K1) holds with $\Lambda K=-z^\top\nabla K$, (K2) follows from \eqref{eq:UI} because $K+|z^\top\nabla K|\le W_K$, and (K4) is $\int K\dd\check\nu_x>0$. Only two of the four terms of $W_K$ are used; the other two serve the reconstruction.
+(2) \emph{Kinks.} Laplace kernels ($K\propto e^{-\norm z_1}$ or $e^{-\norm z}$), the triangular and Epanechnikov kernels, and every Lipschitz kernel whose radial derivative is discontinuous only on a set that is null for the tangent measures (for $d>0$, any sphere centred at the origin) satisfy (K1) with no extra condition on the data.
+(3) \emph{Jumps.} For $K=\mathbf 1_E$ condition \eqref{eq:shell-set} is equivalent to the conclusion, so it cannot be weakened; \cref{prop:polar} verifies it.
+(4) A jump of $K$ across a cone $\{az:a>0,z\in\Gamma\}$ (for example a half-space kernel) is not a jump along rays: it is covered by (K1) provided the cone is null for the tangent measures. If the cone contains the tangent directions, the conclusion can fail (\cref{ex:kernel-conditions}).
+\end{remark}
+
+\begin{corollary}[Local, non-additive channels]
+\label{cor:channel}
+Let $Q_\eps(y\mid u)$ be a transition density with known physical scale $\eps$ and observation density $\rho_\eps^Q$, and put $\Phi^Q(\eps)=\eps^D\rho^Q_\eps(x)$. Suppose there are a kernel $K$ as in \cref{thm:general-kernel} (or as in \cref{thm:gauge} with its data condition) and a positive function $w$ with $\Phi^Q=w\,(\Phi_K+\Delta)$ such that, as $(\eps,h)\to(0,0)$,
+\[
+ \frac{\log w(\eps e^{h})-\log w(\eps)}{h}\to0,\qquad
+ \frac{\Delta(\eps)}{m_x(\eps)}\to0,\qquad
+ \frac{\Delta(\eps e^{h})-\Delta(\eps)}{h\,m_x(\eps)}\to0.
+\]
+Then the density readout of $Q$ converges to $d$ at $x$. If $Q_\eps$ belongs to class K (\cref{def:class-k}) and (A1) holds, these conditions hold with $w=1$, $K=K_x$, $\Delta(\eps)=\eps^{d}\int e^{(0)}_\eps\dd\check\nu_{x,\eps}$ and $\eps\,\Delta'(\eps)=\eps^{d}\int e^{(s)}_\eps\dd\check\nu_{x,\eps}$.
+\end{corollary}
+\begin{proof}
+$\log\Phi^Q=\log w+\log(\Phi_K+\Delta)$. The finite differences of $\Phi_K+\Delta$ differ from those of $\Phi_K$ by $h\,m_x(\eps)\oh(1)$ and $\Phi_K+\Delta=\Phi_K(1+\oh(1))$, so the last display of the proof of \cref{thm:general-kernel} is unchanged. For class K, $\eps\partial_\eps[\eps^DQ_\eps(x\mid u)-K_x((x-u)/\eps)]=e^{(s)}_\eps((x-u)/\eps)$ by \eqref{eq:transfer-errors}, and the scale-differentiation majorant of \cref{def:class-k} allows integration over $\mu$.
+\end{proof}
+
+\begin{theorem}[Necessity for the smooth class]
+\label{thm:necessity}
+For $d\in[0,\infty)$ the following are equivalent.
+\begin{enumerate}[label=(\roman*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item For every $K\in C_c^1(\R^D)$ with $K\ge0$ and $K(0)>0$, the density readout of the additive model with kernel $K$ satisfies $\mathcal R_\eps^{\rm dens}(x)\to d$.
+ \item (A1$'$) holds at $x$ with exponent $d$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(ii)$\Rightarrow$(i) is \cref{thm:general-kernel} with $n=0$: (K1), (K2) are clear, and $K\ge c>0$ on some $B(0,\delta)$ gives $\Phi_K(\eps)\ge c\,m_x(\delta\eps)\ge c'm_x(\eps)$ by doubling. For $K\in C_c^1$ the derivative exists at every $\eps$.
+
+(i)$\Rightarrow$(ii). \emph{Doubling.} Take $K_0\in C_c^1$ with $\mathbf 1_{B(0,1)}\le K_0\le\mathbf 1_{B(0,2)}$. Then $m_x(\eps)\le\Phi_{K_0}(\eps)\le m_x(2\eps)$, and (i) gives $\Phi_{K_0}(a\eps)/\Phi_{K_0}(\eps)\to a^d$; hence $m_x(2\eps)/m_x(\eps)\le\Phi_{K_0}(2\eps)/\Phi_{K_0}(\eps/2)\to4^d$.
+\emph{Homogeneity.} Let $\bar\nu_{x,\eps_n}\to\nu$. Doubling gives $\nu(B(0,\delta))>0$ for all $\delta>0$, so $\int K\dd\check\nu>0$ for every admissible $K$, and by \eqref{eq:exact-blowup-density}
+$\mathcal R_{\eps_n}^{\rm dens}(x)=\int\Lambda K\dd\check{\bar\nu}_{x,\eps_n}/\int K\dd\check{\bar\nu}_{x,\eps_n}\to\int\Lambda K\dd\check\nu/\int K\dd\check\nu$, with $\Lambda K=-z^\top\nabla K$. Hence $\int(\Lambda K-dK)\dd\check\nu=0$ for admissible $K$, and by linearity for all $K\in C_c^1$ (write $K=(K+M\chi)-M\chi$ with an admissible $\chi\ge\mathbf 1_{\supp K}$ and $M>\sup|K|$). For $f\in C_c^1$ put $G(a)=\int f(z/a)\,\check\nu(\dd z)$. Since $a\,\partial_af(z/a)=(\Lambda f)(z/a)=\Lambda[f(\cdot/a)](z)$, we get $aG'(a)=d\,G(a)$, so $G(a)=a^dG(1)$ for all $f$, which is $d$-homogeneity of $\check\nu$ and of $\nu$.
+\end{proof}
+
+\subsection{Kernels that depend on one gauge: a one-dimensional problem}
+
+\begin{theorem}[Kernels of one gauge: only a one-dimensional mass function matters]
+\label{thm:gauge}
+Let $g$ be a gauge and $K=k\circ g\ge0$, where $k$ is bounded and of bounded variation on $[0,\infty)$. Write $k=k_{\rm a}+k_{\rm j}$ for its absolutely continuous part and the remainder, and assume
+\begin{enumerate}[label=(\roman*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item $k_{\rm a}$ is continuous on $[0,\infty)$ and locally absolutely continuous on $(0,\infty)$; $\lambda_{\rm a}(t)=-t\,k_{\rm a}'(t)$ has a bounded version that is continuous outside a closed Lebesgue-null set, with $\lambda_{\rm a}(t)\to0$ as $t\downarrow0$; and $|k_{\rm a}(t)|+|\lambda_{\rm a}(t)|\le C(1+t)^{-\beta}$ for some $\beta>d$;
+ \item $k_{\rm j}$ is right-continuous, of bounded variation, and vanishes outside a bounded interval.
+\end{enumerate}
+Let $C_k=d\int_0^\infty k(t)\,t^{d-1}\dd t$ if $d>0$ and $C_k=k(0)$ if $d=0$, and assume $C_k>0$. For $h\ne0$ let $A^{g}_\eps(h)=[\Phi_K(\eps e^{h})-\Phi_K(\eps)]/(h\,m_g(\eps))$.
+\begin{enumerate}[label=(\alph*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item If $m_g\in\RV_d$, then $\Phi_K(\eps)=m_g(\eps)\,(C_k+\oh(1))$, and $\mathcal R_{\eps,h}^{\rm dens}(x)\to d$ for every fixed $h\ne0$.
+ \item \emph{(One condition.)} Let $m_g\in\RV_d$. The density readout converges to $d$ at $x$ if and only if \eqref{eq:commute} holds for $A^{g}_\eps$. This condition holds for every such data law if $k_{\rm j}=0$ (the kernel carries the scale derivative), and for every $k_{\rm j}$ as in (ii) if the data satisfy the shell condition \eqref{eq:shell-gauge} (the data carry it).
+ \item \emph{(Gaussian noise: equivalence.)} Let $K(z)\propto\exp(-\tfrac12z^\top\Sigma^{-1}z)$ with $\Sigma$ positive definite and $g(z)=\norm{\Sigma^{-1/2}z}$. Then $\mathcal R_\eps^{\rm dens}(x)\to d$ if and only if $m_g\in\RV_d$. In particular, for isotropic Gaussian noise the density readout converges to $d$ if and only if $r\mapsto\mu(B(x,r))$ is regularly varying of index $d$.
+ \item \emph{(Uniform noise: equivalence.)} For $K=\mathbf 1_{\{g<1\}}$, the density readout converges to $d$ if and only if \eqref{eq:shell-gauge} holds.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (rescaled radial law).} Let $M_\eps$ be the measure on $[0,\infty)$ with $M_\eps([0,t])=m_g(\eps t)/m_g(\eps)$, so that $\int f(g(x-u)/\eps)\,\mu(\dd u)=m_g(\eps)\int f\,\dd M_\eps$. If $m_g\in\RV_d$, then $M_\eps([0,t])\to t^d$ for every $t>0$, hence $M_\eps\to M_0$ vaguely on $[0,\infty)$, where $M_0(\dd t)=d\,t^{d-1}\dd t$ for $d>0$ and $M_0=\delta_0$ for $d=0$. Consequently $\int f\,\dd M_\eps\to\int f\,\dd M_0$ for every bounded Borel $f$ with bounded support whose discontinuity set is $M_0$-null. By \eqref{eq:potter} with $\delta<\beta-d$ and dyadic shells, for $R\ge1$ and $\eps\le r_\delta$,
+\[
+ \int_{(R,\infty)}(1+t)^{-\beta}\,M_\eps(\dd t)
+ \le\sum_{j\ge0}(2^jR)^{-\beta}M_\eps([0,2^{j+1}R])
+ \le C_\delta2^{d+\delta}R^{d+\delta-\beta}\sum_{j\ge0}2^{j(d+\delta-\beta)},
+\]
+which tends to $0$ as $R\to\infty$, uniformly in $\eps$. Hence $\int f\,\dd M_\eps\to\int f\,\dd M_0$ also for $f=k_{\rm a}$ and $f=\lambda_{\rm a}$.
+
+\emph{Step 2 (the absolutely continuous part).} Put $\Phi_{\rm a}=\Phi_{k_{\rm a}\circ g}$ and $\Psi_{\rm a}(\eps)=\int\lambda_{\rm a}(g(x-u)/\eps)\,\mu(\dd u)$. Step 1 gives $\Phi_{\rm a}(\eps)/m_g(\eps)\to C_{\rm a}:=\int k_{\rm a}\,\dd M_0$ and $\Psi_{\rm a}(\eps)/m_g(\eps)\to\int\lambda_{\rm a}\,\dd M_0$. For $d>0$, integration by parts on $(0,\infty)$ gives
+\[
+ \int\lambda_{\rm a}\,\dd M_0=d\int_0^\infty\bigl(-t\,k_{\rm a}'(t)\bigr)t^{d-1}\dd t
+ =d\Bigl[-k_{\rm a}(t)t^{d}\Bigr]_0^\infty+d\cdot d\int_0^\infty k_{\rm a}(t)t^{d-1}\dd t=d\,C_{\rm a},
+\]
+the boundary terms vanishing because $k_{\rm a}$ is bounded and $k_{\rm a}(t)=\Oh(t^{-\beta})$, $\beta>d$. For $d=0$, $\int\lambda_{\rm a}\dd M_0=\lambda_{\rm a}(0+)=0=d\,C_{\rm a}$. For every $r>0$ and $h\in\R$, absolute continuity gives $k_{\rm a}(re^{-h}/\eps)-k_{\rm a}(r/\eps)=\int_0^h\lambda_{\rm a}(re^{-s}/\eps)\,\dd s$, and both sides vanish for $r=0$. Integrating over $\mu$ and using Fubini's theorem ($\lambda_{\rm a}$ is bounded),
+\begin{equation}
+ \Phi_{\rm a}(\eps e^{h})-\Phi_{\rm a}(\eps)=\int_0^h\Psi_{\rm a}(\eps e^{s})\,\dd s.
+ \label{eq:gauge-ftc}
+\end{equation}
+Since $\Psi_{\rm a}(\eps e^s)=m_g(\eps e^s)(d\,C_{\rm a}+\oh(1))$ and $m_g(\eps e^s)/m_g(\eps)\to e^{ds}$ uniformly for $|s|\le1$,
+\begin{equation}
+ \frac{\Phi_{\rm a}(\eps e^{h})-\Phi_{\rm a}(\eps)}{h}
+ =m_g(\eps)\bigl[d\,C_{\rm a}+\Oh(h)+\oh(1)\bigr],
+ \label{eq:gauge-ac-part}
+\end{equation}
+where $\Oh(h)$ is bounded by a constant times $|h|$ and $\oh(1)\to0$ as $\eps\downarrow0$, uniformly in $0<|h|\le1$.
+
+\emph{Step 3 (the jump part).} Let $\kappa=-\dd k_{\rm j}$, a finite signed measure on $(0,\tau_*]$ with $k_{\rm j}(t)=\kappa((t,\infty))$. Then
+\[
+ \Phi_{\rm j}(\eps):=\Phi_{k_{\rm j}\circ g}(\eps)
+ =\int\kappa\bigl((g(x-u)/\eps,\infty)\bigr)\,\mu(\dd u)
+ =\int m_g^{\circ}(\eps\tau)\,\kappa(\dd\tau),
+ \qquad m_g^\circ(r)=\mu(\{g(x-u)<r\}).
+\]
+If $m_g\in\RV_d$, then $m_g^\circ(\eps\tau)/m_g(\eps)\to\tau^d$ for each $\tau>0$ and is bounded for $\tau\le\tau_*$, so $\Phi_{\rm j}(\eps)/m_g(\eps)\to C_{\rm j}:=\int\tau^d\kappa(\dd\tau)=d\int_0^\infty k_{\rm j}(t)t^{d-1}\dd t$ (for $d=0$, $C_{\rm j}=k_{\rm j}(0)$). Under \eqref{eq:shell-gauge}, $m_g$ is continuous near $0$, so $m_g^\circ=m_g$ there, and $m_g(\eps\tau e^{h})-m_g(\eps\tau)=h\,m_g(\eps\tau)(d+\theta)$ with $\sup_{\tau\le\tau_*}|\theta|\to0$ as $(\eps,h)\to(0,0)$. Integrating against $\kappa$ and using $m_g(\eps\tau)\le m_g(\eps\tau_*)\le C m_g(\eps)$,
+\begin{equation}
+ \frac{\Phi_{\rm j}(\eps e^{h})-\Phi_{\rm j}(\eps)}{h}=d\,\Phi_{\rm j}(\eps)+m_g(\eps)\,\oh(1)
+ \qquad\text{as }(\eps,h)\to(0,0).
+ \label{eq:gauge-jump-part}
+\end{equation}
+
+\emph{Step 4 (conclusions).} (a) follows from $\Phi_K/m_g\to C_{\rm a}+C_{\rm j}=C_k>0$ and $m_g\in\RV_d$. (b) Put $C_\eps=\Phi_K(\eps)/m_g(\eps)\to C_k$. The equivalence between \eqref{eq:commute} for $A^{g}_\eps$ and convergence of the readout is proved exactly as \cref{thm:unified}(b), with $m_g$ in place of $m_x$ and (a) in place of \cref{thm:unified}(a). By \eqref{eq:gauge-ac-part}, the difference quotient of $\Phi_{\rm a}$ equals $m_g(\eps)[d\,C_{\rm a}+\Oh(h)+\oh(1)]$ for every $m_g\in\RV_d$; by \eqref{eq:gauge-jump-part}, under \eqref{eq:shell-gauge} the difference quotient of $\Phi_{\rm j}$ equals $d\,\Phi_{\rm j}(\eps)+m_g(\eps)\oh(1)$. In either situation
+\[
+ A^{g}_\eps(h)=d\,C_\eps+\Oh(h)+\oh(1),
+ \qquad
+ \mathcal R_{\eps,h}^{\rm dens}(x)=\frac1h\log\Bigl(1+h\,\frac{A^{g}_\eps(h)}{C_\eps}\Bigr)=d+\Oh(h)+\oh(1),
+\]
+which gives \eqref{eq:commute} and \eqref{eq:uniform-readout}. (d) is \eqref{eq:secant-readout} with $\Phi_K=m_g^\circ$ and the remark that \eqref{eq:shell-gauge} forces $m_g^\circ=m_g$ near $0$.
+
+(c) Sufficiency is (b) with $k_{\rm a}(t)=e^{-t^2/2}$. For necessity, let $M(q)=m_g(\sqrt q)$, a distribution function on $[0,\infty)$, with Laplace--Stieltjes transform $\omega(s)=\int e^{-sq}\dd M(q)=\int\exp(-s\,g(x-u)^2)\mu(\dd u)$. Then $\Phi_K(\eps)=\omega(1/(2\eps^2))$ and $\mathcal R_\eps^{\rm dens}(x)=-2s\,\omega'(s)/\omega(s)$ at $s=1/(2\eps^2)$. If $\mathcal R_\eps^{\rm dens}(x)\to d$, integrating $-s\omega'(s)/\omega(s)\to d/2$ over $[s,as]$ gives $\omega(as)/\omega(s)\to a^{-d/2}$ as $s\to\infty$. Karamata's Tauberian theorem for Laplace--Stieltjes transforms of measures (\citealp[Ch.~XIII.5, Theorems~1 and~3]{feller1971}; \citealp[Theorem~1.7.1]{bingham1987regular}) then yields $M(tq)/M(t)\to q^{d/2}$ as $t\downarrow0$, that is, $m_g\in\RV_d$.
+\end{proof}
+
+\begin{remark}[Regular variation is not necessary for every radial kernel]
+\label{rem:tauberian}
+Part (c) uses that the Mellin transform of the Gaussian profile has no zeros. For the measure of \cref{app:tangent-proof}, $m_0(r)=\tfrac45r[1+\tfrac14(\cos\log r+\sin\log r)]$ is not regularly varying, yet $e^{\pi}m_0(r)+m_0(e^{\pi}r)=\tfrac85e^{\pi}r$ for $r<e^{-\pi}$. Hence the two-step radial kernel $K=e^{\pi}\mathbf 1_{B(0,1)}+\mathbf 1_{B(0,e^{\pi})}$ has $\mathcal R_\eps^{\rm dens}(0)=1$ for all $\eps<e^{-\pi}$, although every single-ball and every Gaussian readout oscillates. For a fixed kernel the exact criterion is \eqref{eq:elasticity}; conditions on $m_g$ alone are necessary only under a Wiener-type condition on $k$.
+\end{remark}
+
+\begin{remark}[One formula for all monotone profiles: the uniform readout, averaged]
+\label{rem:mixture}
+If $k$ is nonincreasing with $k(\infty)=0$ and $m_g$ is locally absolutely continuous, then \eqref{eq:layer-cake}, in the form used in Step~3, gives
+\begin{equation}
+ \mathcal R_\eps^{\rm dens}(x)=\int\mathcal S(\eps\tau)\,w_\eps(\dd\tau),
+ \qquad
+ \mathcal S(r)=\frac{r\,m_g'(r)}{m_g(r)},
+ \qquad
+ w_\eps(\dd\tau)=\frac{m_g(\eps\tau)\,(-\dd k)(\tau)}{\int m_g(\eps\tau')\,(-\dd k)(\tau')},
+ \label{eq:average-of-uniform}
+\end{equation}
+whenever the integrals converge. Here $\mathcal S(r)$ is the readout of uniform noise on $\{g<1\}$ at scale $r$, and $w_\eps$ is a probability measure. All such kernels therefore read one data function, the local slope $\mathcal S$ of the gauge-ball mass, each through its own averaging window: the uniform kernel does not average ($w_\eps=\delta_1$), and convergence for a given kernel means that its average of $\mathcal S$ converges. For the Gaussian and $m_g(r)\propto r^d$, $w_\eps$ is the chi law with $d+2$ degrees of freedom: the readout at noise level $\eps$ probes radii near $\eps\sqrt{d+1}$ in a window of relative width of order $d^{-1/2}$.
+\end{remark}
+
+\subsection{When the shell condition holds: $C^1$ polar charts}
+
+\begin{definition}[$C^1$ polar chart]
+\label{def:polar}
+The measure $\mu$ has a \emph{$C^1$ polar chart of dimension $d>0$ at $x$} if there are $r_0>0$, a finite measure space $(\Omega,\sigma_0)$ and measurable maps $\hat\omega:\Omega\to S^{D-1}$, $\zeta:(0,r_0]\times\Omega\to\R^D$, $f:(0,r_0]\times\Omega\to[0,\infty)$ and $f_0:\Omega\to[0,\infty)$ such that, with $u(t,\omega)=x+t\,(\hat\omega(\omega)+\zeta(t,\omega))$:
+\begin{enumerate}[label=\textup{(P\arabic*)},leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item $\mu(A)=\int_\Omega\int_0^{r_0}\mathbf 1_A(u(t,\omega))\,f(t,\omega)\,t^{d-1}\dd t\,\sigma_0(\dd\omega)$ for every Borel $A\subset B(x,r_0/2)$;
+ \item $t\mapsto\zeta(t,\omega)$ is locally Lipschitz, $a(r):=\sup_\omega\sup_{t\le r}\norm{\zeta(t,\omega)}+\sup_\omega\operatorname*{ess\,sup}_{t\le r}t\norm{\partial_t\zeta(t,\omega)}\to0$ as $r\downarrow0$, and $a(r_0)\le\frac12$;
+ \item $f$ and $f_0$ are bounded, $b(r):=\sup_\omega\sup_{t\le r}|f(t,\omega)-f_0(\omega)|\to0$, and $\int f_0\dd\sigma_0>0$.
+\end{enumerate}
+\end{definition}
+Polar coordinates in a chart give such a structure in the following cases. (1) An interior point of a $C^1$ embedded $d$-manifold with $\mu=q\,\cH^d\!\restriction_\cM$ near $x$, $q$ continuous at $x$, $q(x)>0$: with the graph chart $F(v)=x+Uv+\eta(v)$ of \eqref{eq:local-chart}, take $\Omega=S^{d-1}$, $\hat\omega=U\omega$, $\zeta(t,\omega)=\eta(t\omega)/t$, $f=(q\circ F)J_F(t\omega)$, $f_0=q(x)$; (P2) holds because $\norm{\eta(v)}\le\norm v\sup_{\norm w\le\norm v}\norm{D\eta(w)}$ and $t\norm{\partial_t\zeta}\le2\sup_{\norm w\le t}\norm{D\eta(w)}$. No differentiability of $q$ is used. (2) A boundary point or a corner of a $C^1$ manifold with corners ($\Omega$ a half-sphere or a spherical polytope). (3) A finite union of such pieces of the same dimension through $x$ ($\Omega$ a disjoint union), with possibly different one-sided densities. (4) An exact cone $\zeta\equiv0$, $f=f_0$, with an arbitrary finite angular measure.
+
+\begin{proposition}[Polar charts give (A1) and thin shells]
+\label{prop:polar}
+Let $\mu$ have a $C^1$ polar chart of dimension $d$ at $x$.
+\begin{enumerate}[label=(\alph*),leftmargin=*,topsep=2pt,itemsep=1pt]
+ \item (A1) holds: $\eps^{-d}(T_{x,\eps})_\#\mu\to\nu_x$, the image of $f_0(\omega)t^{d-1}\dd t\,\sigma_0(\dd\omega)$ under $(t,\omega)\mapsto t\hat\omega(\omega)$.
+ \item For every Lipschitz gauge $g$, the shell condition \eqref{eq:shell-gauge} holds with index $d$, and $m_g(r)/r^d\to\check\nu_x(\{g<1\})=\frac1d\int f_0(\omega)\,g(-\hat\omega(\omega))^{-d}\sigma_0(\dd\omega)>0$. Consequently \eqref{eq:shell-set} holds for $E=\{g<1\}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Let $\varphi\in C_c(\R^D)$ with support in $B(0,R)$ and $\eps R<r_0/2$. By (P1) and $t=\eps s$,
+\[
+ \eps^{-d}\int\varphi\Bigl(\frac{v-x}{\eps}\Bigr)\mu(\dd v)
+ =\int_\Omega\int_0^{r_0/\eps}\varphi\bigl(s(\hat\omega+\zeta(\eps s,\omega))\bigr)\,f(\eps s,\omega)\,s^{d-1}\dd s\,\sigma_0(\dd\omega).
+\]
+Because $\norm{\hat\omega+\zeta}\ge\frac12$, the integrand vanishes for $s>2R$; it is bounded and converges pointwise to $\varphi(s\hat\omega)f_0(\omega)s^{d-1}$. Dominated convergence gives the claim, and the limit is $d$-homogeneous by construction.
+
+(b) Let $L$ be a Lipschitz constant of $g$ and $0<g_-\le g\le g_+$ on the unit sphere. Put $\gamma(t,\omega)=g(-\hat\omega-\zeta(t,\omega))$, $\gamma_0(\omega)=g(-\hat\omega(\omega))\in[g_-,g_+]$ and $\tau(t,\omega)=t\,\gamma(t,\omega)=g(x-u(t,\omega))$. Then $|\gamma-\gamma_0|\le L\,a(t)$, and $t\mapsto\gamma(t,\omega)$ is locally Lipschitz with $t|\partial_t\gamma|\le L\,a(t)$ almost everywhere, so
+\begin{equation}
+ \bigl|\partial_t\tau(t,\omega)-\gamma_0(\omega)\bigr|\le2L\,a(t)\qquad\text{for a.e. }t.
+ \label{eq:polar-derivative}
+\end{equation}
+Fix $r_1\le r_0$ with $2La(r_1)\le g_-/4$. For each $\omega$, $\tau(\cdot,\omega)$ is then strictly increasing on $(0,r_1]$ with $\tau(0+,\omega)=0$; let $s(\cdot,\omega)$ be its inverse. If $g(x-v)<r'$ with $r'\le r_2:=g_-\min(r_0,r_1)/4$, then $\norm{x-v}<\min(r_0,r_1)/4$; and a chart point $v=u(t,\omega)$ has $\norm{v-x}\ge t/2$, so $t<r_1$. Hence, for $r'\le r_2$,
+\[
+ m_g^\circ(r')=\int_\Omega\int_0^{s(r',\omega)}f(t,\omega)\,t^{d-1}\dd t\,\sigma_0(\dd\omega).
+\]
+Integrating \eqref{eq:polar-derivative} from $0$ to $s(r')$ and from $s(r)$ to $s(re^h)$, with $a=a(4r'/g_-)$, $r'=re^{h}$, $0<h\le1$,
+\[
+ s(r',\omega)=\frac{r'}{\gamma_0(\omega)}(1+\theta_1),\qquad
+ s(re^{h},\omega)-s(r,\omega)=\frac{r(e^{h}-1)}{\gamma_0(\omega)}(1+\theta_2),\qquad
+ |\theta_1|,|\theta_2|\le\frac{4L}{g_-}\,a.
+\]
+On $[s(r,\omega),s(re^h,\omega)]$ we have $t^{d-1}=(r/\gamma_0)^{d-1}(1+\theta_3)$ with $|\theta_3|\le C(a+h)$, and $f=f_0+\theta_4$, $|\theta_4|\le b$. Therefore
+\[
+ m_g^\circ(re^{h})-m_g^\circ(r)=r^d(e^{h}-1)\bigl[I_g+\Oh(a+b+h)\bigr],
+ \qquad
+ m_g^\circ(r)=\frac{r^d}{d}\bigl[I_g+\Oh(a+b)\bigr],
+\]
+with $I_g=\int f_0\gamma_0^{-d}\dd\sigma_0\ge g_+^{-d}\int f_0\dd\sigma_0>0$ and constants depending only on $d,L,g_\pm,\sup f_0,\sigma_0(\Omega)$. In particular $m_g^\circ$ is continuous, so $m_g=m_g^\circ$ near $0$, and the ratio in \eqref{eq:shell-gauge} equals $d\,\frac{e^h-1}{h}\,\frac{I_g+\Oh(a+b+h)}{I_g+\Oh(a+b)}\to d$. The case $h<0$ follows by exchanging $r$ and $re^{h}$. Finally $\check\nu_x(\{g<1\})=\int\!\!\int\mathbf 1\{t\gamma_0<1\}f_0t^{d-1}\dd t\,\dd\sigma_0=I_g/d$, and \eqref{eq:shell-set} follows since $m_g\le Cm_x$.
+\end{proof}
+
+\begin{corollary}[Uniform noise]
+\label{cor:uniform}
+Let $\mu$ have a $C^1$ polar chart of dimension $d$ at $x$ (in particular: $\mu=q\,\cH^d\!\restriction_\cM$ near $x$ for a $C^1$ embedded manifold, $q$ continuous at $x$, $q(x)>0$), plus, possibly, further mass outside a neighbourhood of $x$. Let $E$ be a bounded set of the form $\{g<1\}$ for a Lipschitz gauge $g$, for instance a ball, a cube, an ellipsoid, or any bounded convex set containing the origin in its interior, not necessarily centred. Then for noise uniform on $E$ the density readout converges to $d$ at $x$. More generally this holds for $K=k\circ g$ as in \cref{thm:gauge} and for $K$ as in \cref{thm:general-kernel} whose sets $E_i$ are of this form.
+\end{corollary}
+\begin{proof}
+\Cref{prop:polar} gives \eqref{eq:shell-gauge}, and \cref{thm:gauge}(b) applies; mass outside a neighbourhood of $x$ does not meet $x-\eps E$ for small $\eps$. The last sentence combines \cref{prop:polar} with \cref{thm:gauge,thm:general-kernel}.
+\end{proof}
+For $E$ the Euclidean ball and $\cM$ smooth this is Theorem~2 and Corollary~2 of \citet{leung2025convolutions}; the argument above needs a $C^1$ manifold only, and covers boundary points, corners, finite unions through $x$ and non-spherical noise.
+
+\subsection{Examples delimiting the statements}
+
+\begin{example}[Jump kernels need more than (A1)]
+\label{ex:shell-fails}
+Let $D=d=1$, $x=0$, and let $X$ have density $p(t)=c\,(1+\tfrac12\cos(1/t))$ on $(0,1)$. Then $\eps^{-1}(T_{0,\eps})_\#\mu\to c\,\cH^1\!\restriction_{[0,\infty)}$ (Riemann--Lebesgue), so (A1) holds with a flat one-sided tangent, and $m_0(r)=c\,r(1+\Oh(r))$. By \cref{thm:gauge}(b), Gaussian, Laplace, logistic, Student and triangular kernels have readouts tending to $1$. But the uniform-ball readout equals $r\,p(r)/m_0(r)=(1+\tfrac12\cos(1/r))(1+\Oh(r))$, which oscillates between $\tfrac12$ and $\tfrac32$. The support is a straight line and the density is bounded above and below; only continuity of the density at $x$ fails. The same happens on a differentiable, non-$C^1$ curve with constant arc-length density, $u(t)=(t,t^2\sin(1/t))$: the uniform-ball readout oscillates in $[0.822,1.163]$ while the Gaussian readout tends to $1$.
+\end{example}
+
+\begin{example}[Beyond (A1)]
+\label{ex:beyond-a1}
+(1) \emph{Slowly varying mass.} If $X=(T,0)$ with density proportional to $1/\log(1/t)$ near $0$, then $m_x(r)\sim r/\log(1/r)$: the limit in (A1) is zero for exponent $1$, yet $m_x\in\RV_1$ and all readouts of \cref{thm:gauge} tend to $1$, at the rate $1/\log(1/\eps)$.
+(2) \emph{Ball masses without tangents.} For $X=T(\cos\vartheta(T),\sin\vartheta(T))$, $T\sim\mathrm{Unif}(0,1)$, $\vartheta(t)=1.2\sin\log t$, one has $m_0(r)=r$, so every kernel $k(\norm z)$ of \cref{thm:gauge}, including the uniform ball, has readout tending to $1$, although the magnified measures have no limit and (A1$'$) fails. For an anisotropic Gaussian the relevant mass is that of ellipses, which is not regularly varying, and by \cref{thm:gauge}(c) the readout has no limit.
+(3) \emph{Slow drift.} With $\vartheta(t)=2\sqrt{\log(1/t)}$ instead, the tangent measures are all rays through the origin, (A1$'$) holds and \cref{thm:general-kernel} gives the limit $1$ for every $C^1$ kernel with (A2)-type tails, while $\eps^{D-d}\rho_\eps(x)$ has no limit for non-radial kernels.
+(4) \emph{No regular variation.} For the measure of \cref{app:tangent-proof}, $m_0(2r)/m_0(r)$ oscillates, so by \cref{thm:gauge}(c) no Gaussian readout can converge.
+\end{example}
+
+\begin{example}[Kernel conditions]
+\label{ex:kernel-conditions}
+(1) \emph{(K4).} $K(z)=z_2^2e^{-\norm z^2/2}$ vanishes on the tangent line of the parabola $(t,t^2)$ at $0$; then $\rho_\eps(0)\asymp\eps^{d-D+2}$ and the readout tends to $d+2$.
+(2) \emph{Continuity on the tangent directions.} $K(z)=\mathbf 1\{z_1>0\}e^{-\norm z^2/2}$ and data on the $C^1$ curve $(\tfrac12t^2\sin\log|t|,\,t)$: (A1) holds with a flat tangent contained in the jump hyperplane, and the readout oscillates.
+(3) \emph{(K2).} With $K(z)=(2+\sin z^3)/(1+z^2)$ on $\R$, $K$ is integrable but $zK'(z)$ grows; a far atom makes the readout unbounded while the density asymptotic is unaffected.
+\end{example}
+
+\subsection{Response and correction for uniform-ball noise}
+
+For any noise law with $\E_{Z\sim K}\norm Z<\infty$, the family $\rho_\eps$ satisfies the continuity equation
+\begin{equation}
+ \eps\,\partial_\eps\rho_\eps(y)+\diver_y\bigl((y-b_\eps(y))\,\rho_\eps(y)\bigr)=0
+ \label{eq:continuity}
+\end{equation}
+in the sense of distributions, because $Y_\eps=X+\eps Z$ moves with velocity $Z=(Y_\eps-X)/\eps$ as $\eps$ grows. Wherever $\rho_\eps(y)$ and $b_\eps(y)$ are $C^1$ in $(y,\eps)$ and $\rho_\eps>0$, expanding the divergence turns \eqref{eq:continuity} into the decomposition \eqref{eq:master-decomposition}; no smoothness of $K$ enters. For $K=\mathbf 1_{B(0,1)}$ the posterior is the data law restricted to $B(y,\eps)$ and $b_\eps(y)=\E_{X\sim\mu(\cdot\mid X\in B(y,\eps))}[X]$ is the local centroid.
+
+\begin{proposition}
+\label{prop:uniform-response}
+Let $K$ be the uniform density on the unit ball. Assume that $\bar\nu_{x,\eps}\to\nu$ with $\nu(-A)=\nu(A)$, that the shell condition \eqref{eq:shell-gauge} holds for $g=\norm\cdot$, and that $(y,\eps)\mapsto\rho_\eps(y),b_\eps(y)$ are $C^1$ near $(x,\eps)$ for all small $\eps$. Then the correction $(b_\eps(x)-x)^\top\nabla\log\rho_\eps(x)$ tends to $0$ and $\mathcal R_\eps^{\rm resp}(x)\to d$.
+\end{proposition}
+\begin{proof}
+$(b_\eps(x)-x)/\eps=\int_{\norm z\le1}z\,\bar\nu_{x,\eps}(\dd z)\to\int_{\norm z\le1}z\,\nu(\dd z)=0$ by symmetry (the integrand is bounded and discontinuous only on the unit sphere, which is $\nu$-null for $d>0$; for $d=0$, $\nu=\delta_0$). For a unit vector $e$ and $\delta>0$, the symmetric difference of $B(x+\delta e,\eps)$ and $B(x,\eps)$ lies in $B(x,\eps+\delta)\setminus B(x,\eps-\delta)$, so $|\partial_e\mu(B(\cdot,\eps))(x)|\le\limsup_{\delta\downarrow0}[m_x(\eps+\delta)-m_x(\eps-\delta)]/\delta\le(2d+\oh(1))m_x(\eps)/\eps$ by \eqref{eq:shell-gauge}. Hence $\eps\norm{\nabla\log\rho_\eps(x)}\le2d+\oh(1)$, the correction is a product of a vanishing and a bounded factor, and the response is $\mathcal R^{\rm dens}_\eps(x)$ minus the correction, which tends to $d$ by \cref{thm:gauge}(d).
+\end{proof}
+On the tangent model of a smooth boundary (constant density on a half-space of a $d$-plane) the same computation gives correction $\frac{4}{d+1}(\omega_{d-1}/\omega_d)^2$ and response $d$ minus this value, where $\omega_j$ is the volume of the unit $j$-ball: $\tfrac12$ for $d=1$ and $16/(3\pi^2)$ for $d=2$, compared with $2/\pi$ for Gaussian noise in every dimension (\cref{cor:gaussian-boundary-main}). The boundary deficit of the response is therefore kernel dependent, while the density readout is not.
+% =============================== END INSERT ===================================
+
+\begin{thebibliography}{9}
+\bibitem[Bingham et~al.(1987)]{bingham1987regular}
+N.~H. Bingham, C.~M. Goldie, J.~L. Teugels. \emph{Regular Variation}. Cambridge University Press, 1987.
+\bibitem[Feller(1971)]{feller1971}
+W.~Feller. \emph{An Introduction to Probability Theory and Its Applications}, Vol.~II, 2nd ed. Wiley, 1971.
+\bibitem[Leung et~al.(2025)]{leung2025convolutions}
+K.~Leung, R.~Hosseinzadeh, G.~Loaiza-Ganem. On convolutions, intrinsic dimension, and diffusion models. \emph{TMLR}, 2025. arXiv:2506.20705.
+\end{thebibliography}
+\end{document}

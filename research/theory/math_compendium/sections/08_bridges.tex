@@ -1,0 +1,374 @@
+\section{Schr\"odinger bridges: density, drift, current and LID}
+\label{sec:bridges}
+
+\subsection{Brownian motion and the conditional bridge}
+
+Standard Brownian motion $W_t$ starts at zero,
+has almost surely continuous paths and independent increments
+$W_{t+h}-W_t\sim\mathcal N(0,hI_D)$.
+For the reference process $\dd R_t=\sqrt\gamma\,\dd W_t$
+the transition density over time $h$ is
+\[
+ h_{\gamma h}(z-r)
+ =(2\pi\gamma h)^{-D/2}
+  \exp[-\norm{z-r}^2/(2\gamma h)].
+\]
+The Brownian bridge is the same process with fixed start $x_0$
+and end $x_T$. At an intermediate time $t$ its density is
+\begin{equation}
+ \frac{h_{\gamma t}(r-x_0)\,
+       h_{\gamma(T-t)}(x_T-r)}
+      {h_{\gamma T}(x_T-x_0)}.
+ \label{eq:brownian-bridge-kernel}
+\end{equation}
+This is Bayes' formula together with independence of increments.
+Definition of Brownian motion: \sref{brownian}; the conditional bridge and
+the relation to the Schr\"odinger problem: \sref{bridge}.
+By completing the square one can check that the mean equals
+$(1-t/T)x_0+(t/T)x_T$ and the covariance equals
+$\gamma t(T-t)I_D/T$.
+
+\subsection{Entropic matching of the endpoints}
+
+Let the initial law be $\mu_0$ and the final one be the data $\mu_T$.
+A coupling of the endpoints $\pi$ is a joint distribution with these marginals.
+Such a coupling is called a coupling (\sref{bridge}).
+The static entropic problem minimizes
+\[
+ \E_\pi\frac{\norm{X_T-X_0}^2}{2}
+ +\gamma T\,\KL(\pi\,\Vert\,\mu_0\otimes\mu_T),
+\]
+Here the product measure is defined on rectangles:
+$(\mu_0\otimes\mu_T)(A\times B)=\mu_0(A)\mu_T(B)$
+(\sref{productmeasure}).
+To define $\KL$ we first define the relative density
+$L_{P:Q}\ge0$ by
+\[
+ P(A)=\Int{Q}{\mathbf1_A L_{P:Q}}\quad\text{for every }A.
+\]
+It exists when $P$ is absolutely continuous with respect to $Q$:
+$Q(A)=0$ implies $P(A)=0$. For probabilities this is the
+Radon--Nikodym theorem (\sref{radonnikodym}); if both measures have ordinary densities $p,q$,
+then $L_{P:Q}=p/q$ where $q>0$.
+We define
+$\KL(P\Vert Q)=\Int{P}{\log L_{P:Q}}$;
+in the absence of absolute continuity the value is $+\infty$.
+This is the relative entropy, or KL divergence: \sref{kl}.
+The first term prefers short transitions, the second prefers a spread-out,
+not fully deterministic coupling.
+
+Lagrange multipliers for the two marginal constraints give the density
+$L_{\pi:\mu_0\otimes\mu_T}$ proportional to
+$\exp[(f(x_0)+g(x_T)-\norm{x_T-x_0}^2/2)/(\gamma T)]$.
+Absorbing the constant into the potentials, we obtain
+\begin{equation}
+ \pi^*(A\times B)
+ =\Int{F\otimes G}{\mathbf1_A(x_0)\mathbf1_B(x_T)
+                         h_{\gamma T}(x_T-x_0)}.
+ \label{eq:sb-factor}
+\end{equation}
+Here $F,G$ are positively reweighted versions of $\mu_0,\mu_T$;
+they need not have total mass one.
+The existence of the optimizer and of the potentials is taken under the hypotheses of
+the corresponding entropic problem; the algebra below uses
+the factorization and the finiteness of the integrals written out.
+
+For finite relative entropy on path space
+the classical bridge minimizes KL relative to the reference process.
+If the terminal measure is singular, for example lives on a manifold, the classical
+finite path-KL formulation may be inadmissible.
+The generalized bridge is defined directly: choose $(X_0,X_T)\sim\pi^*$
+and run between them the conditional Brownian bridge
+\eqref{eq:brownian-bridge-kernel}. This definition suffices
+for all the endpoint computations below.
+
+\subsection{Potentials and the exact endpoint posterior}
+
+The factorization and the definition of the two potentials are given in
+\sref{bridgepotential}. Here we denote them briefly by $f_t,g_t$.
+Introduce the two convolutions
+\begin{equation}
+ f_t(r)=\Int{F}{h_{\gamma t}(r-z)},\qquad
+ g_t(r)=\Int{G}{h_{\gamma(T-t)}(z-r)}.
+ \label{eq:sb-potentials-notes}
+\end{equation}
+Average the conditional density \eqref{eq:brownian-bridge-kernel}
+over the law of the endpoints \eqref{eq:sb-factor}. The denominator of the heat kernel cancels.
+For sets $C,A$ we get
+\[
+ \PP(X_t\in C,X_T\in A)
+ =\int_Cf_t(r)
+       \Int{G}{\mathbf1_A(z)h_{\gamma(T-t)}(z-r)}\,\dd r.
+\]
+Consequently,
+\begin{equation}
+ \begin{aligned}
+ p_t(r)&=f_t(r)g_t(r),\qquad \tau=T-t,\\
+ \PP(X_T\in A\mid X_t=r)
+ &=\frac{\Int{G}{\mathbf1_A(z)h_{\gamma\tau}(z-r)}}{g_t(r)}.
+ \end{aligned}
+ \label{eq:sb-posterior-notes}
+\end{equation}
+The last formula looks exactly like a Gaussian posterior
+with width $\eps=\sqrt{\gamma\tau}$ and prior measure $G$.
+But $G$ in general does \emph{not} equal $\mu_T$.
+At finite time the bridge cannot be identified with independent
+Gaussian corruption of the data itself.
+
+\subsection{The forward drift and the denoiser}
+
+The forward drift is the expected directed increment of the process per unit
+time (\sref{bridgedrift}). For the bridge
+\[
+ b_t^+(r)=\gamma\nabla\log g_t(r).
+\]
+This can be seen from the transition over a small $h$:
+the reference kernel $h_{\gamma h}(z-r)$ is multiplied by
+$g_{t+h}(z)/g_t(r)$.
+A linear expansion of the potential in $z-r$ shifts the mean of the Gaussian
+by $\gamma h\nabla\log g_t(r)$; division by $h$ gives the drift.
+
+Let $B_t(r)=\E[X_T\mid X_t=r]$.
+The derivative of the Gaussian kernel in \eqref{eq:sb-posterior-notes} gives
+\[
+ \nabla\log g_t(r)
+ =\frac{B_t(r)-r}{\gamma\tau}.
+\]
+A repeated quotient rule, as in \eqref{eq:covariance-notes}, gives
+\begin{equation}
+ \boxed{B_t(r)=r+\tau b_t^+(r)},\qquad
+ \boxed{JB_t(r)=I_D+\tau Jb_t^+(r)
+             =\frac{\Cov(X_T\mid X_t=r)}{\gamma\tau}.}
+ \label{eq:sb-denoiser-notes}
+\end{equation}
+One needs a finite weighted second moment
+$\Int{G}{\norm z^2h_{\gamma\tau}(z-r)}$
+and admissibility of the first two observation derivatives.
+
+Response and Full:
+\begin{align}
+ \boxed{R_{\rm SB}(x,t)}&=\boxed{D+\tau\diver b_t^+(x)},\\
+ \boxed{F_{\rm SB}(x,t)}&=\boxed{D+\tau\diver b_t^+(x)
+                       +\frac{\tau}{\gamma}\norm{b_t^+(x)}^2}.
+ \label{eq:sb-final}
+\end{align}
+Since $B-x=\tau b^+$, the second term of the normalized square equals
+$\tau^2\norm{b^+}^2/(\gamma\tau)$, which explains the coefficient.
+
+\subsection{Check via the heat equation and the risk}
+
+From $g_t=h_{\gamma(T-t)}*G$ it follows that
+$\partial_tg_t=-(\gamma/2)\Delta g_t$.
+Therefore
+\begin{align}
+ F_{\rm SB}(r,t)
+ &=D+\gamma\tau\left(\Delta\log g_t+
+                         \norm{\nabla\log g_t}^2\right)\notag\\
+ &=D+\gamma\tau\frac{\Delta g_t}{g_t}
+ =D-2\tau\partial_t\log g_t(r)\notag\\
+ &=\frac{\E[\norm{X_T-r}^2\mid X_t=r]}{\gamma\tau}.
+ \label{eq:sb-full-identities}
+\end{align}
+All the equalities are finite-time and exact for the ideal bridge.
+
+If the target drift for a known $X_T$ equals $(X_T-r)/\tau$,
+its conditional mean is $b^+$. The irreducible regression error is
+\[
+ \ell_t^{\rm BM}(r)
+ =\E\left[\norm{(X_T-r)/\tau-b_t^+(r)}^2\given X_t=r\right]
+ =\frac{\tr\Cov(X_T\mid X_t=r)}{\tau^2}.
+\]
+Hence $(\tau/\gamma)\ell_t^{\rm BM}=R_{\rm SB}$.
+As in FM, this is a local conditional risk, not an averaged training loss.
+
+\subsection{Why the bridge preserves the endpoint dimension}
+
+At the endpoint, for each $A$ we have
+$\mu_T(A)=\Int{G}{\mathbf1_A(z)f_T(z)}$.
+If $f_T$ is positive and continuous near $x$,
+$G(A)=\Int{\mu_T}{\mathbf1_Aw}$ for sets in this neighbourhood,
+where $w=1/f_T$.
+For a compactly supported $f$:
+\[
+ \eps^{-d}\Int{G}{f((z-x)/\eps)}
+ =\Int{\nu_{x,\eps}}{f(u)w(x+\eps u)}
+ \to w(x)\Int{\nu_x}{f}.
+\]
+Multiplication by a positive smooth density does not change the degree of homogeneity
+or the tangent object. However, it can amplify the distant tails:
+A2 and the second moments must be checked for $G$, and not only for $\mu_T$.
+
+Under these conditions the Gaussian theorem with
+$\eps=\sqrt{\gamma(T-t)}$ gives
+$R_{\rm SB}\to d$ on a flat tangent object,
+$F_{\rm SB}\to d$ on any admissible homogeneous object.
+At the boundary the Response and the Correction tend to $d-2/\pi$ and $2/\pi$.
+The density of the bridge itself differs by a regular factor:
+\begin{equation}
+ D-2\tau\partial_t\log p_t(x)
+ =F_{\rm SB}(x,t)-2\tau\partial_t\log f_t(x).
+ \label{eq:sb-actual-density}
+\end{equation}
+Boundedness of the last derivative ensures the same endpoint limit.
+
+\subsection{The backward drift, the current velocity, and the factor two}
+
+Define the backward drift in the increasing orientation of time as
+$b_t^-=-\gamma\nabla\log f_t$.
+Then
+\[
+ s_t=\nabla\log p_t=\frac{b_t^+-b_t^-}{\gamma},\qquad
+ v_t=\frac{b_t^++b_t^-}{2},\qquad
+ b_t^\pm=v_t\pm\frac{\gamma}{2}s_t.
+\]
+$v_t$ is called the current velocity, and $\gamma s_t/2$ the osmotic velocity
+(\sref{current}).
+The first field transports probability, the second describes the diffusive contribution
+through the gradient of its concentration.
+
+The forward Fokker--Planck equation (\sref{fokkerplanck}):
+$\partial_tp=-\diver(pb^+)+(\gamma/2)\Delta p$.
+Substitute $b^+=v+\gamma s/2$ and $\nabla p=ps$:
+the two diffusive terms cancel, leaving
+$\partial_tp+\diver(pv)=0$.
+Thus,
+\begin{equation}
+ \boxed{D-2\tau\partial_t\log p_t(x)
+ =D+2\tau[\diver v_t(x)+v_t(x)^\top s_t(x)].}
+ \label{eq:sb-current-notes}
+\end{equation}
+The quantity on the left differs from $F_{\rm SB}$ by the regular term
+\eqref{eq:sb-actual-density}. These are identical limiting readouts,
+but not always identical numbers at finite time.
+
+If $b^-$ and $Jb^-$ are bounded as $t\uparrow T$, then
+\[
+ I_D+2\tau Jv_t=I_D+\tau Jb_t^++\tau Jb_t^-\to P_T.
+\]
+Therefore the current-only Response equals $D+2\tau\diver v$ in the limit.
+The factor two is mandatory: the current velocity averages two drifts.
+Also the exact identity
+\[
+ 2\tau v^\top s-\frac{\tau}{\gamma}\norm{b^+}^2
+ =-\frac{\tau}{\gamma}\norm{b^-}^2
+\]
+shows that the current-score term restores the same limiting boundary
+correction for bounded $b^-$.
+
+If the data sit at the initial end, we change the direction:
+into the source end the direction is $-b_t^-$.
+As $t\downarrow0$ the formulas have the form
+\[
+ R_{\rm source}=D-t\diver b_t^-,\qquad
+ F_{\rm source}=D-t\diver b_t^-+\frac{t}{\gamma}\norm{b_t^-}^2.
+\]
+For the current-only Response it is $D-2t\diver v_t$ for a regular opposite field.
+Changing the orientation of the data changes the sign, not just the name of the field.
+
+\subsection{Non-uniform scalar diffusion}
+
+Let the reference be $\dd R_t=\sqrt{\beta_t}\dd W_t$,
+with $\beta_t>0$ continuous near $T$ and $\beta_T>0$.
+The remaining variance and the time coefficient:
+\[
+ \Gamma_t=\int_t^T\beta_u\dd u,\qquad
+ c_t=\Gamma_t/\beta_t,\qquad \eps_t=\sqrt{\Gamma_t}.
+\]
+Now $g_t=h_{\Gamma_t}*G$,
+$b_t^+=\beta_t\nabla\log g_t$ and
+$\partial_t\log\eps_t=-\beta_t/(2\Gamma_t)=-1/(2c_t)$.
+Repeating the same derivation gives
+\begin{align}
+ B_t(r)&=r+c_tb_t^+(r),\\
+ R_{\rm SB}&=D+c_t\diver b_t^+
+            =\tr\Cov(X_T\mid X_t=r)/\Gamma_t,\\
+ F_{\rm SB}&=D+c_t\diver b_t^+
+       +\frac{\Gamma_t}{\beta_t^2}\norm{b_t^+}^2
+       =D-2c_t\partial_t\log g_t,\\
+ D-2c_t\partial_t\log p_t
+ &=D+2c_t(\diver v_t+v_t^\top s_t).
+ \label{eq:sb-variable}
+\end{align}
+For constant $\beta=\gamma$ we have $c_t=T-t$ and recover the earlier formulas.
+
+\subsection{Elliptic reference: a conditional extension}
+
+Let the reference have generator
+\[
+ \mathcal L_t^Rf=(b_t^R)^\top\nabla f
+                 +\frac12\tr(a_t^R\nabla^2f).
+\]
+$b^R$ is the intrinsic drift of the reference, and the symmetric
+positive definite $a^R$ is the covariance of the increment per unit time.
+Uniform ellipticity means that its eigenvalues are
+bounded above and bounded away from zero.
+For a terminal potential $\Phi_t>0$:
+$\partial_t\Phi+\mathcal L_t^R\Phi=0$.
+Put $g=\nabla\log\Phi$,
+$c=a^Rg$ --- the additional forward drift of the bridge on top of the reference.
+
+Dividing the PDE by $\Phi$ gives
+\[
+ -2\partial_t\log\Phi
+ =2(b^R)^\top g+\tr(a^R\nabla^2\log\Phi)+g^\top a^Rg.
+\]
+Since
+$\diver c=\tr(a^R\nabla^2\log\Phi)+(\diver a^R)^\top g$,
+where $(\diver a)_j=\sum_i\partial_i a_{ij}$,
+we get the exact formula
+\begin{align}
+ D-2\tau\partial_t\log\Phi
+ ={}&D+\tau\diver c
+ +\tau(2b^R-\diver a^R)^\top(a^R)^{-1}c\notag\\
+ &+\tau c^\top(a^R)^{-1}c.
+ \label{eq:sb-elliptic-notes}
+\end{align}
+To derive the limit one needs \emph{additional} hypotheses:
+a weighted Gaussian normal form of the transition kernel and of its
+first two derivatives in the observation, the time derivative,
+second moments, and control of the distant tails.
+Ordinary smoothness of the coefficients as a slogan is not enough.
+
+If the reference terms are bounded, $c=O(\tau^{-1/2})$ and the inverse of $a^R$
+is bounded, the linear term is of order $O(\sqrt\tau)\to0$.
+Then for a $d$-homogeneous endpoint:
+\begin{equation}
+ D+\tau\diver c+\tau c^\top(a^R)^{-1}c\longrightarrow d.
+ \label{eq:sb-elliptic-limit-notes}
+\end{equation}
+The quadratic term is measured in the inverse-covariance metric.
+On a flat centered tangent object it vanishes in the limit.
+For degenerate diffusions different directions may have different
+scaling degrees; such a formula no longer guarantees the Euclidean LID.
+
+\subsection{What exactly the discrete DSB from the experiment computes}
+
+In the protocol $\gamma=2$, $T=0.2$, $\Delta t=0.01$ and there are 20 transitions.
+The native networks predict \emph{increments}, so the conversion to drift
+must account for the division by $\Delta t$ and for the orientation of the chosen field.
+To obtain the two directions, alternating
+IPF projections are used (iterative proportional fitting; \sref{dsb}).
+
+For a frozen opposite mean transition
+$m(x,t)=x+F_{\rm opposite}(x,t)$ one generates
+$x'=m(x,t)+\sqrt{2\Delta t}\,Z$.
+The active network at $(x',T-t-\Delta t)$ is regressed on
+$m(x,t)-m(x',t)$; the first opposite field is set to $m(x,t)=x$.
+Quadratic regression recovers the conditional mean of this target.
+This is a finite discrete procedure for approximating the bridge, not an exact
+solution of the continuous entropic problem in a finite number of iterations.
+
+For a known dataward drift the readout uses
+\[
+ \tau=\lambda^2/2,\qquad t=T-\tau,\qquad
+ q_\lambda(x)=x+\tau b_+(x,t),
+ \quad R=\tr J_xq_\lambda,\quad
+ F=R+\norm{q_\lambda-x}^2/\lambda^2.
+\]
+Only the times of the discrete model or of its explicitly specified
+interpolant are admissible; in the window used
+$\sqrt{2\Delta t}\le\lambda\le\sqrt{2T}$.
+The equality with \eqref{eq:sb-final} is algebraic, but the quality of the
+approximation of the continuous drift remains a separate error.
+
+\src{Brownian Schr\"odinger-bridge endpoint theorem; all subsections of Schrodinger-Bridge Derivations and Extensions; DSB learning/evaluation contract. Errors and incompatible limits are discussed in Section~\ref{sec:errors}.}

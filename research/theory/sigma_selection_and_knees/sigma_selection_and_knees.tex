@@ -1,0 +1,1016 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+
+\usepackage[a4paper,margin=20mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{xspace}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{172033}
+\definecolor{accent}{HTML}{225EA8}
+\definecolor{accenttwo}{HTML}{D95F0E}
+\definecolor{measured}{HTML}{177245}
+\definecolor{proposal}{HTML}{8B5A00}
+\definecolor{unresolved}{HTML}{9B1C31}
+\definecolor{softblue}{HTML}{EAF2FB}
+\definecolor{softgray}{HTML}{F3F5F7}
+\definecolor{softgreen}{HTML}{EAF6EF}
+\definecolor{softorange}{HTML}{FFF3DF}
+
+\hypersetup{
+  unicode=true,
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  pdftitle={Choosing the scale sigma for LID: the nature of the knees and a gain diagnostic},
+  pdfsubject={Internal technical note},
+  pdfcreator={pdfLaTeX}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Choosing $\sigma$ for LID}
+\rhead{technical note}
+\cfoot{\thepage}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{nosep,leftmargin=1.6em}
+\setcounter{tocdepth}{2}
+\emergencystretch=2em
+\renewcommand{\arraystretch}{1.17}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\med}{\operatorname{median}}
+\newcommand{\qnt}{\operatorname{Quantile}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\mhat}{\widehat m_\theta}
+\newcommand{\dresp}{\widehat d_{\mathrm{resp}}}
+\newcommand{\dfull}{\widehat d_{\mathrm{full}}}
+\newcommand{\fact}{\textbf{\textcolor{measured}{Measured.}}\xspace}
+\newcommand{\interpretation}{\textbf{\textcolor{accent}{Interpretation.}}\xspace}
+\newcommand{\idea}{\textbf{\textcolor{proposal}{Proposal.}}\xspace}
+\newcommand{\unknown}{\textbf{\textcolor{unresolved}{Not established.}}\xspace}
+
+\newenvironment{summarybox}
+  {\par\medskip\noindent\begin{minipage}{\linewidth}%
+   \color{ink}\color{accent}\rule{\linewidth}{1.2pt}\color{ink}\vspace{0.45em}\par}
+  {\par\vspace{0.25em}\color{accent}\rule{\linewidth}{1.2pt}%
+   \end{minipage}\par\medskip}
+
+\title{\vspace{-1.5cm}\textbf{Choosing the scale $\sigma$ for LID}\\[0.35em]
+\Large The nature of the knees, a gain diagnostic for the denoiser,\\
+and the derivation of a practical method}
+\author{Internal technical note on the current experiments}
+\date{3 September 2026}
+
+\begin{document}
+\color{ink}
+\maketitle
+
+\begin{summarybox}
+\textbf{Main conclusion.}
+The theorem on the limit $\sigma\to0$ concerns the exact population score of a
+singular measure. A trained network has finite resolution and can behave as if
+the manifold had an effective normal thickness $\delta_\theta>0$. Then, at too
+small a noise level, the estimate returns to the ambient dimension $D$, a steep
+transition occurs near $\sigma\simeq\delta_\theta$, and a useful LID $d$ appears
+only \emph{after} the transition.
+
+The one-forward gain probe does locate the centre of this transition well, but
+the centre is not a working point: there the normal directions are suppressed
+only by half. A practical selector must find the right shoulder of the
+transition and at the same time check that the tangent directions have not yet
+been destroyed. Hence the right object is not a single ``knee'' but an
+admissible \emph{plateau window}.
+\end{summarybox}
+
+This document is a research note, not part of the main manuscript. Below, exact
+identities, measured facts, interpretations and not yet verified proposals are
+explicitly separated.
+
+\tableofcontents
+\newpage
+
+\section{The problem and the minimal picture}
+
+Let the data lie locally near a $d$-dimensional manifold
+$\mathcal M\subset\R^D$, where $D$ is the ambient dimension and $d$ is the LID
+we seek. Consider the VE channel
+\begin{equation}
+  Y_\sigma=X+\sigma Z,
+  \qquad Z\sim\mathcal N(0,I_D).
+  \label{eq:channel}
+\end{equation}
+We want to choose a noise level $\sigma$ at which the model already recognizes
+the directions orthogonal to the manifold as noise, but has not yet lost
+essential information along the manifold itself.
+
+In practice it is useful to expect the following multiscale picture:
+\begin{equation}
+  D
+  \quad\xrightarrow[\sigma\sim\delta_\theta]
+  {\text{resolution transition}}\quad
+  d
+  \quad\xrightarrow[\sigma\sim R_{\mathrm{geom}}]
+  {\text{geometric transition}}\quad
+  d_{\mathrm{coarse}}<d.
+  \label{eq:two-transitions}
+\end{equation}
+Here $\delta_\theta$ is the effective thickness of the data or the resolution of
+the model, and $R_{\mathrm{geom}}$ is the scale of curvature, of the size of a
+factor, of the distance between branches, or of some other global geometry. A
+working window is possible only if
+\begin{equation}
+  \delta_\theta \ll \sigma \ll R_{\mathrm{geom}}.
+  \label{eq:mesoscopic-window}
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.25cm,y=0.72cm,>=Latex]
+  \draw[->,thick] (0,0) -- (8.4,0) node[right] {$\log\sigma$};
+  \draw[->,thick] (0,0) -- (0,5.7) node[above] {LID readout};
+  \draw[dashed,gray] (0,4.8) -- (8.1,4.8);
+  \draw[dashed,gray] (0,2.7) -- (8.1,2.7);
+  \node[left] at (0,4.8) {$D$};
+  \node[left] at (0,2.7) {$d$};
+  \fill[softgreen] (3.65,0.03) rectangle (5.85,5.25);
+  \draw[line width=2pt,accent]
+    (0.25,4.8) -- (1.55,4.8)
+    .. controls (2.05,4.8) and (2.15,2.8) .. (3.25,2.7)
+    -- (5.8,2.7)
+    .. controls (6.45,2.65) and (6.55,1.0) .. (7.95,0.55);
+  \draw[densely dashed,accenttwo] (2.25,0) -- (2.25,5.15);
+  \draw[densely dashed,measured] (3.55,0) -- (3.55,5.15);
+  \draw[densely dashed,unresolved] (5.95,0) -- (5.95,5.15);
+  \node[align=center,accenttwo] at (2.25,5.45) {centre of the first\\steep drop};
+  \node[align=center,measured] at (3.65,1.2) {entrance to the\\LID plateau};
+  \node[align=center,unresolved] at (6.55,4.05) {loss of intrinsic\\coordinates};
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},thick,measured]
+    (3.65,-0.18) -- (5.85,-0.18)
+    node[midway,below=5pt,measured] {admissible window};
+  \node[below=2pt] at (2.25,0) {$\delta_\theta$};
+  \node[below=2pt] at (5.95,0) {$R_{\mathrm{geom}}$};
+\end{tikzpicture}
+\caption{Schematic of the two different transitions. The gain fit estimates the
+centre of the left transition. For LID one needs a point to the right of it but
+to the left of the geometric breakdown.}
+\label{fig:schematic}
+\end{figure}
+
+\section{Exact Gaussian identities: from the score to the denoiser Jacobian}
+
+Denote the density of $Y_\sigma$ by $p_\sigma(y)$, the score by
+\begin{equation}
+  s_\sigma(y)=\nabla_y\log p_\sigma(y),
+\end{equation}
+and the exact Bayes denoiser by
+\begin{equation}
+  m_\sigma(y)=\E[X\mid Y_\sigma=y].
+\end{equation}
+For Gaussian corruption Tweedie's formula gives
+\begin{equation}
+  m_\sigma(y)=y+\sigma^2s_\sigma(y).
+  \label{eq:tweedie}
+\end{equation}
+Differentiating with respect to the input $y$, we obtain
+\begin{equation}
+  Jm_\sigma(y)=I_D+\sigma^2Js_\sigma(y),
+\end{equation}
+and after taking the trace
+\begin{equation}
+  \underbrace{D+\sigma^2\operatorname{div}s_\sigma(y)}_{
+  d_{\mathrm{resp}}(y,\sigma)}
+  =\Tr Jm_\sigma(y)
+  =\frac{\Tr\Cov(X\mid Y_\sigma=y)}{\sigma^2}.
+  \label{eq:response}
+\end{equation}
+
+The full density/FLIPD readout contains an additional correction:
+\begin{align}
+  d_{\mathrm{full}}(y,\sigma)
+  &=D+\sigma^2\left(
+      \operatorname{div}s_\sigma(y)+\lVert s_\sigma(y)\rVert^2
+    \right)                                                     \\
+  &=\Tr Jm_\sigma(y)
+    +\frac{\lVert m_\sigma(y)-y\rVert^2}{\sigma^2}.             
+  \label{eq:full}
+\end{align}
+The second term is nonnegative. At a regular interior point of a smooth
+manifold it vanishes in the limit; at a boundary or under a learned bias it can
+be substantial. Therefore the normal-gain diagnostic directly controls the
+response branch, but the full FLIPD requires a separate bias check.
+
+There is also an equivalent density-slope form. If
+\begin{equation}
+  g_x(r)=\log p_{e^r}(x), \qquad r=\log\sigma,
+\end{equation}
+then
+\begin{equation}
+  d_{\mathrm{full}}(x,\sigma)=D+g_x'(\log\sigma).
+  \label{eq:density-slope}
+\end{equation}
+For an exact $d$-dimensional singular measure
+\begin{equation}
+  p_\sigma(x)\asymp C_x\sigma^{d-D},
+  \qquad
+  g_x'(\log\sigma)\longrightarrow d-D,
+  \qquad
+  d_{\mathrm{full}}\longrightarrow d.
+  \label{eq:theorem-limit}
+\end{equation}
+
+\subsection{Why the learned limit can look different without contradicting the theorem}
+
+Let the network output $\mhat(y,\sigma)$ and let the score be built from it as
+\begin{equation}
+  \widehat s_\theta(y,\sigma)
+  =\frac{\mhat(y,\sigma)-y}{\sigma^2}.
+\end{equation}
+Then its response readout is identically equal to
+\begin{equation}
+  \dresp(y,\sigma)=\Tr J\mhat(y,\sigma).
+  \label{eq:learned-trace}
+\end{equation}
+If below the training resolution the network behaves locally like the identity,
+\begin{equation}
+  J\mhat(y,\sigma)\longrightarrow I_D,
+\end{equation}
+then
+\begin{equation}
+  \dresp\longrightarrow D,
+  \qquad
+  \sigma^2\operatorname{div}\widehat s_\theta
+  =\Tr J\mhat-D\longrightarrow0.
+  \label{eq:learned-identity-limit}
+\end{equation}
+This is exactly what explains the observation ``the theory requires
+$g'\to d-D$, but the model gives $0$''. The theorem is not automatically
+applicable to a substituted neural network: it requires convergence not only of
+the score values but also of its singular normal Jacobian of order $1/\sigma^2$.
+The ordinary denoising MSE does not guarantee this.
+
+Moreover, a learned score may be non-conservative, in which case a global
+density with such a score may not exist at all. In that case the expression
+$D+\sigma^2\operatorname{div}\widehat s_\theta$ remains a well-defined model
+readout, but it should be called the derivative of some learned log-density
+only after conservativity has been checked.
+
+\section{The exact manifold limit in tangent/normal coordinates}
+
+At a regular point $x$ the space decomposes as
+\begin{equation}
+  \R^D=T_x\mathcal M\oplus N_x\mathcal M,
+  \qquad \dim T_x\mathcal M=d,
+  \qquad \dim N_x\mathcal M=c=D-d.
+\end{equation}
+For the exact Gaussian posterior of a smooth manifold
+\begin{equation}
+  Jm_\sigma(x)\longrightarrow
+  P_T=
+  \begin{pmatrix}
+    I_d&0\\0&0_c
+  \end{pmatrix}.
+  \label{eq:tangent-projector}
+\end{equation}
+That is, to first order the denoiser:
+\begin{itemize}
+  \item passes the tangent displacement: gain $\to1$;
+  \item removes the normal displacement: gain $\to0$;
+  \item has trace $d$.
+\end{itemize}
+
+This statement concerns the \emph{normalized posterior covariance}; it does not
+say that the intrinsic coordinates do not change at all under small noise.
+Isotropic noise has a tangent component for every $\sigma>0$, so the nearest-point
+projection of a single noisy point shifts along the manifold already for
+arbitrarily small noise, typically by $O(\sigma)$. There is no sharp ``first
+movement''.
+
+The geometric transition occurs when the \emph{reverse posterior}
+$X\mid X+\sigma Z=x$ ceases to be a locally self-similar chart. This can happen
+when the Gaussian neighbourhood begins to see the finite size of an intrinsic
+factor, substantial curvature, another branch, a boundary, or a change in the
+local mass law. Hard projection may be a good intuition, but the defining object
+remains the posterior, not the projection of a single noise realization.
+
+\section{Gaussian tube: an analytic model of the lower transition}
+
+To describe finite resolution, consider a local Gaussian tube:
+\begin{align}
+  X_T&\sim\mathcal N(0,\tau^2 I_d),\\
+  X_N&\sim\mathcal N(0,\delta^2 I_c),
+  \qquad c=D-d,
+\end{align}
+where $\delta\ll\tau$. This is already a full-dimensional distribution, so its
+strict infinitesimal LID is $D$. The quantity $d$ appears only as a
+\emph{mesoscopic} dimension for $\delta\ll\sigma\ll\tau$.
+
+For a single normal coordinate the exact posterior mean is linear:
+\begin{equation}
+  \E[X_N\mid Y_N=y]
+  =\frac{\delta^2}{\delta^2+\sigma^2}\,y.
+\end{equation}
+The normal gain equals
+\begin{equation}
+  \gamma_N(\sigma)
+  =\frac{\delta^2}{\delta^2+\sigma^2}.
+  \label{eq:normal-gain}
+\end{equation}
+Similarly, the tangent gain is
+\begin{equation}
+  \gamma_T(\sigma)
+  =\frac{\tau^2}{\tau^2+\sigma^2}.
+\end{equation}
+Therefore the response curve has the form
+\begin{equation}
+  d_{\mathrm{resp}}(\sigma)
+  =d\frac{\tau^2}{\tau^2+\sigma^2}
+   +c\frac{\delta^2}{\delta^2+\sigma^2}.
+  \label{eq:tube-response}
+\end{equation}
+
+Three regimes follow immediately:
+\begin{align}
+  \sigma\ll\delta &: \quad d_{\mathrm{resp}}\approx d+c=D,\\
+  \delta\ll\sigma\ll\tau &: \quad d_{\mathrm{resp}}\approx d,\\
+  \sigma\gg\tau &: \quad d_{\mathrm{resp}}\approx0.
+\end{align}
+
+The steepness of the normal transition on the logarithmic scale is
+\begin{equation}
+  -\frac{\partial}{\partial\log\sigma}
+  \left[c\frac{\delta^2}{\delta^2+\sigma^2}\right]
+  =\frac{2c\delta^2\sigma^2}{(\delta^2+\sigma^2)^2}.
+  \label{eq:max-slope}
+\end{equation}
+It is maximal at $\sigma=\delta$. At this point
+\begin{equation}
+  \gamma_N=\frac12,
+  \qquad
+  d_{\mathrm{resp}}(\delta)
+  \approx d+\frac{c}{2}=\frac{D+d}{2}.
+  \label{eq:midpoint}
+\end{equation}
+
+This is the central fact for choosing the scale: \textbf{the max-slope point is
+the centre of the transition, not the start of the plateau}. If the entire steep
+slope is called a ``knee'', one must separately specify its left shoulder,
+centre and right shoulder.
+
+\section{What exactly the one-forward gain probe measures}
+
+For a unit direction $v$ the local directional gain can be estimated by a
+centred finite difference:
+\begin{equation}
+  \widehat\gamma_v(x,\sigma)
+  =v^\top
+  \frac{
+    \mhat(x+h v,\sigma)-\mhat(x-h v,\sigma)
+  }{2h},
+  \qquad h=\kappa\sigma.
+  \label{eq:finite-difference-gain}
+\end{equation}
+This approximates the quadratic form $v^\top J\mhat(x,\sigma)v$.
+
+All objects
+\begin{equation}
+  (\text{anchors})\times(\text{scales})\times
+  (\text{directions})\times(\pm)
+\end{equation}
+can be assembled into one large batch and the network called once. Hence
+``one forward'' means one call of the model, not one input example. The cost
+still grows with the number of anchors, directions and scales, and a batch that
+is too large may require chunking.
+
+In the isotropic tube from \eqref{eq:normal-gain} the thickness can be recovered:
+\begin{equation}
+  \delta^2
+  =\sigma^2\frac{\gamma_N}{1-\gamma_N},
+  \qquad
+  \widehat\delta
+  =\med_{x,v,\sigma}
+  \left[\sigma\sqrt{\frac{\widehat\gamma_v}{1-\widehat\gamma_v}}\right].
+  \label{eq:delta-fit}
+\end{equation}
+It is reasonable to include in the fit only intermediate gains, for example
+$0.05\leq\widehat\gamma_v\leq0.95$, because near $0$ and $1$ the inverse formula
+is ill-conditioned. The spread of the directional $\widehat\delta_v$ is not only
+noise: it can indicate a genuine anisotropic thickness.
+
+\subsection{What is summed in the normal leakage}
+
+Let $n_1,\ldots,n_c$ be an orthonormal normal basis. Then for one point and one
+$\sigma$
+\begin{equation}
+  E_N(x,\sigma)
+  =\sum_{i=1}^{c}
+    n_i^\top J\mhat(x,\sigma)n_i
+  =\Tr\bigl(P_NJ\mhat(x,\sigma)\bigr).
+  \label{eq:normal-sum}
+\end{equation}
+The sum runs over normal directions, not over points and not over scales. Each
+gain equals the fractional part of one extra response dimension; therefore it is
+the sum, not the gain of a single direction, that determines the dimensional
+bias.
+
+If the normal gains are approximately equal, then
+\begin{equation}
+  E_N\approx c\,\overline\gamma_N.
+\end{equation}
+For example, for $D=16$, $d=2$, $c=14$ a mean gain of $0.05$ still adds
+$14\cdot0.05=0.7$ of spurious dimension.
+
+\section{Why the thickness estimate cannot be used directly as the scale}
+
+At the point $\sigma=\widehat\delta$ the normal gain is about $1/2$. For large
+codimension this leaves an enormous dimensional bias. If the admissible total
+normal leakage is $\eta$, then in the isotropic tube we require
+\begin{equation}
+  c\frac{\delta^2}{\delta^2+\sigma^2}\leq\eta,
+\end{equation}
+that is,
+\begin{equation}
+  \boxed{
+  \sigma\geq
+  \delta\sqrt{\frac{c}{\eta}-1}}
+  \qquad (0<\eta<c).
+  \label{eq:right-shoulder}
+\end{equation}
+This is the codimension-aware shift from the centre of the transition to its
+right shoulder.
+
+For $D=16$, $d=2$ we obtain:
+\begin{center}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Admissible normal error $\eta$ & mean gain $\eta/c$ & minimum $\sigma/\delta$\\
+\midrule
+$1.00$ & $0.0714$ & $3.61$\\
+$0.50$ & $0.0357$ & $5.20$\\
+$0.25$ & $0.0179$ & $7.42$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Consequently, a fixed rule such as ``enter the plateau at gain $0.05$'' is not
+universal: the same per-direction gain produces different errors at different
+codimensions.
+
+\section{Proposed scale-selection method: look for a window, not a point}
+
+\subsection{Three diagnostic quantities}
+
+Let $P_T$ and $P_N=I-P_T$ be estimates of the local tangent and normal
+projectors. For an ideal projector-like denoiser three errors are natural:
+\begin{align}
+  E_N(x,\sigma)
+  &=\Tr\bigl(P_NJ\mhat P_N\bigr),
+  &&\text{residual normal leakage},                                    \\
+  E_T(x,\sigma)
+  &=\Tr(P_T)-\Tr\bigl(P_TJ\mhat P_T\bigr),
+  &&\text{lost tangent response},                                  \\
+  B(x,\sigma)
+  &=\frac{\lVert\mhat(x,\sigma)-x\rVert^2}{\sigma^2},
+  &&\text{full-FLIPD correction}.                                       
+  \label{eq:three-errors}
+\end{align}
+In the positive block-diagonal approximation
+\begin{align}
+  \dresp-d &\approx E_N-E_T,\\
+  \dfull-d &\approx E_N-E_T+B.
+  \label{eq:error-decomposition}
+\end{align}
+A small error can arise by accident from the cancellation $E_N\approx E_T$ even
+without a plateau. Therefore the selector must not minimize only
+$|E_N-E_T+B|$: one must require that the components themselves be small.
+
+A learned Jacobian can have negative gains, values above one, and
+normal--tangent mixing. For a strict diagnostic one should then use the
+symmetric part
+\begin{equation}
+  J_s=\tfrac12(J\mhat+J\mhat^\top)
+\end{equation}
+and control the absolute spectral mass of the blocks, rather than hope for signed
+cancellations. Outputs outside the expected range are a signal of model failure,
+not numbers to be silently clipped.
+
+\subsection{Prospective plateau rule}
+
+Let $Q_q$ be an upper quantile over pre-chosen anchors, for example
+$q=0.9$. For a given dimension-error budget $\eta$ one can define the admissible
+set
+\begin{equation}
+  \mathcal P_\eta=
+  \left\{\sigma:
+  Q_q[E_N]\leq\eta_N,\quad
+  Q_q[E_T]\leq\eta_T,\quad
+  Q_q[B]\leq\eta_B
+  \right\},
+  \qquad
+  \eta_N+\eta_T+\eta_B\leq\eta.
+  \label{eq:plateau-set}
+\end{equation}
+The proposed selector:
+\begin{enumerate}
+  \item estimates the gains on a pre-fixed log-grid;
+  \item finds the first \emph{stable contiguous block} of scales in
+        $\mathcal P_\eta$, rather than a single threshold crossing;
+  \item chooses the minimal $\sigma$ within this block;
+  \item returns abstention if no block exists or the block touches the edge of
+        the grid.
+\end{enumerate}
+
+\idea As a first, easily interpretable budget one can take
+$\eta=0.5$ dimension and split it in advance among the normal, tangent and bias
+components. This is not a ``true constant of nature'' but an engineering
+tolerance: the selector promises no more than half a dimension only when its
+local assumptions hold. The value must be frozen on synthetic controls before
+the benchmark test is opened.
+
+\subsection{A simplified version if only normal directions are available}
+
+If the tangent subspace is not reliably estimated, a minimally honest method can:
+\begin{enumerate}
+  \item find $\widehat\delta$ from the normal gains;
+  \item choose the first $\sigma$ where $Q_q[E_N]\leq\eta_N$;
+  \item check that the total Jacobian spectrum or response curve stays stable
+        over several neighbouring scales;
+  \item explicitly call the result a \emph{lower-bound selector}, not a full
+        plateau certificate.
+\end{enumerate}
+It protects against choosing the middle of the first slope, but does not yet
+prove that the upper geometric transition has not begun.
+
+\section{Where to get tangent and normal directions without a known LID}
+
+This is the main unresolved practical question. Several levels are possible.
+
+\paragraph{1. Global data nullspace.}
+If some ambient coordinates deterministically do not vary, the nullspace of the
+fit-data covariance gives guaranteed normal directions without LID labels. The
+method is cheap and reliable, but for curved manifolds it finds only globally
+inactive directions and may miss most of the local normal space.
+
+\paragraph{2. Local PCA.}
+At the anchors one builds the covariance of the nearest fit-points; its leading
+and trailing subspaces are used as $T$ and $N$. The drawback is the circular
+dependence on the neighbourhood bandwidth and instability in high ambient
+dimension.
+
+\paragraph{3. The spectrum of the denoiser Jacobian itself.}
+Once normal suppression has begun, the spectrum of $J_s$ should split into a
+cluster near $1$ and a cluster near $0$. The most stable spectral gap gives an
+estimate of the rank and of the projectors. This is the most self-contained
+variant, but it needs verification: a poorly trained network can also create a
+spurious gap.
+
+\paragraph{4. Randomized sketch.}
+In large $D$ the full basis is too expensive. One can estimate projected traces
+and leading subspaces with random directions/JVPs. They can be batched, but the
+claim ``one forward'' becomes hardware-dependent: mathematically it is a single
+set of probes, but in practice the batch will sometimes have to be split.
+
+For E8 coefficient constructions the data-only covariance gives a particularly
+simple check: Gaussian4 uses 5 active coordinates out of 30; Sphere uses 6 out
+of 30, although the local tangent dimension is 5; Spaghetti uses 20 out of 30,
+although the curve itself is one-dimensional. Therefore the global nullspace
+fully covers the Gaussian4 normals, but gives only a subset of the normals for
+Sphere and Spaghetti. This is a good test of coverage limitations, not a reason
+to substitute the known $d$.
+
+\section{Two different types of geometric knees}
+
+\subsection{Resolution entrance: the transition from ambient to intrinsic dimension}
+
+This transition arises from physical thickness, dequantization, a finite
+empirical sample, or model resolution. Its characteristic scale is
+$\delta_\theta$, and the normal gain falls from $1$ to $0$. This is the
+transition needed to enter the practical LID plateau.
+
+An exact singular population measure need not have such a positive scale: the
+plateau begins immediately as $\sigma\downarrow0$. However, a fixed finite
+sample is atomic, and a trained network has its own resolution floor, so in
+computation a positive first transition is entirely to be expected.
+
+\subsection{Geometric exit: loss of an intrinsic factor}
+
+Even the ideal population curve ceases to equal $d$ when the posterior stops
+seeing a single locally homogeneous chart. If the manifold contains factors
+with characteristic scales $R_1\ll R_2\ll\cdots$, a ladder
+\begin{equation}
+  d\to d-1\to d-2\to\cdots,
+\end{equation}
+is possible instead of a single knee. This is the exact version of the intuition
+``the noise has started to change the embedded coordinate substantially'': one
+should speak of an order-one posterior delocalization of a particular factor,
+not of the first nonzero shift of the projection.
+
+On a circle of radius $R$ the posterior angle for the query $(R,0)$ has von Mises
+concentration
+\begin{equation}
+  \kappa=\frac{R^2}{\sigma^2}.
+\end{equation}
+Therefore the entire transition curve depends only on $\sigma/R$. Different
+definitions of the transition give different, but scale-covariant, constants:
+the posterior cosine crossing, the hard-projection crossing and the max-slope
+FLIPD need not coincide numerically.
+
+\section{What has already been measured}
+
+\subsection{Population and learned two-scale torus}
+
+The embedding
+\begin{equation}
+  S^1(R_1)\times S^1(R_2)\hookrightarrow\R^4,
+  \qquad R_1=1,\quad R_2=16,
+\end{equation}
+was used; after global-RMS normalization the radii are $0.124757$ and $1.996105$.
+
+\fact The population max-slope knees are at $1.312R_1$ and $1.304R_2$;
+the posterior-cosine half crossings are at $0.929R$; the hard-projection half
+crossings are at approximately $1.145R$. Thus the transitions follow the given
+geometric scale linearly, but the numerical point depends on the observable.
+
+\fact For the historically parametrized VE denoiser the small factor was close to
+the oracle, while the large-factor knee shifted from $1.304R$ to $2.255R$ and the
+posterior half-crossing from $0.929R$ to $1.602R$. Both errors moved together,
+but this did not yet prove the cause of the training failure.
+
+\fact A controlled $2\times2$ intervention separated loss weighting from
+endpoint preconditioning:
+\begin{center}
+\begin{tabularx}{0.92\linewidth}{@{}Xcc@{}}
+\toprule
+Training parameterization & total curve RMSE & status\\
+\midrule
+historical $1/\sigma^2$ weighting, raw $x_0$ & $0.416$ & baseline\\
+EDM weighting only & $0.204$ & improvement\\
+endpoint preconditioning only & $0.178$ & improvement\\
+EDM weighting + preconditioning & $0.124$ & best paired run\\
+\bottomrule
+\end{tabularx}
+\end{center}
+In the joint intervention the large-factor posterior crossing became $0.938R$
+versus the oracle $0.929R$, and the knee $1.343R$ versus $1.304R$. This shows
+that the large shift was substantially tied to training/parameterization and was
+not an unavoidable property of VE/FLIPD. The check was performed on a single
+fixed seed; retraining uncertainty was not measured.
+
+\begin{figure}[p]
+\centering
+\IfFileExists{figures/torus_curves.png}{%
+  \includegraphics[width=0.93\linewidth]{figures/torus_curves.png}%
+}{\fbox{\parbox{0.85\linewidth}{Torus artifact not found at build time.}}}
+\caption{The corrected VE run on the two-scale torus. Top: factorwise and total
+FLIPD; bottom: posterior-coordinate retention and the hard-projection proxy.
+Vertical lines mark the population knees.}
+\label{fig:torus}
+\end{figure}
+
+\subsection{Gaussian-tube one-forward diagnostic}
+
+Four identically constructed VE models were trained at $D=16$, $d=2$ and four
+normal widths. In the primary probe two signs, six directions and nine scales
+were packed into a single batch of 108 examples per checkpoint.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+normalized $\delta$ & gain $\widehat\delta$ & response half & learned max-slope
+& $\widehat\delta/\delta$ factor\\
+\midrule
+$0.08445$ & $0.09572$ & $0.09185$ & $0.20763$ & $1.133$\\
+$0.16735$ & $0.17728$ & $0.17586$ & $0.20000$ & $1.059$\\
+$0.32303$ & $0.33543$ & $0.32119$ & $0.29084$ & $1.038$\\
+$0.57236$ & $0.56875$ & $0.56272$ & $0.74170$ & $1.006$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\fact Relative to the configured thickness the median/worst multiplicative errors
+are $1.049/1.133$, and the log-correlation is $0.99990$. Relative to the learned
+response half-transition they are $1.026/1.044$.
+
+\fact For the literally chosen maximum of the negative slope the result is
+worse: the median/worst factors are $1.229/2.169$ and the log-correlation is
+$0.87055$. In a narrow region the learned curve oscillates, so the local
+derivative argmax can jump even though the broad transition and the half-point
+remain at the correct scale.
+
+\fact Using all 14 normal directions instead of the first four gave a worst
+factor of $1.100$ relative to the configured thickness. Changing the
+finite-difference amplitude from $0.05\sigma$ to $0.2\sigma$ changed any
+estimate by at most $0.058\%$.
+
+\begin{figure}[ht]
+\centering
+\IfFileExists{figures/tube_thickness_prediction.png}{%
+  \includegraphics[width=\linewidth]{figures/tube_thickness_prediction.png}%
+}{\fbox{\parbox{0.85\linewidth}{Tube artifact not found at build time.}}}
+\caption{Gaussian tube. Left: learned response curves, analytic curves
+(dashed), gain predictions (vertical lines). Right: thickness prediction and
+the local max-slope knee. The deviation of the orange marker at the smallest
+thickness shows the instability of the literal derivative argmax.}
+\label{fig:tube}
+\end{figure}
+
+Important: the Gaussian tube has genuinely nonzero normal variance and is
+therefore mathematically of full dimension $D$. This experiment tests the
+effective-thickness formula and the diagnostic, but by itself does not prove
+that a network trained on an exact singular manifold necessarily creates such a
+thickness. A separate exact-manifold real-checkpoint test is needed for that.
+
+\subsection{Negative result: the centre of the transition as an LID selector}
+
+On independent 2048-point source-selection and test sets the target was the
+mesoscopic $d=2$.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Selector & response test MAE & full test MAE\\
+\midrule
+$\sigma=\widehat\delta$ & $6.682983$ & $10.151319$\\
+supervised, frozen 9-scale grid & $1.152880$ & $2.548576$\\
+supervised, extended grid (post hoc) & $0.060746$ & $0.385077$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On the original grid $0.01,\ldots,1$ the supervised selector hit the upper
+boundary $\sigma=1$ for all four widths. On the extended grid the
+response-selected scales lay in $1.6905$--$2.2810$ and the full-selected ones in
+$2.4583$--$3.1951$.
+
+\interpretation The poor MAE of the gain selector is fully consistent with
+\eqref{eq:midpoint}: it chose the middle of $D\to d$, not the right shoulder. The
+very small post-hoc supervised MAE does not prove a clean plateau: the target
+crossing may arise from a compensation of residual normal leakage and an
+already-begun tangent loss. Therefore the minimum target MAE and a geometrically
+valid plateau are different objects.
+
+This scale-selection check was performed as an ad hoc diagnostic after the main
+tube experiment and has not yet been saved as a separate immutable artifact. It
+should be regarded as a measured orientation point, not as a ready paper result.
+
+\subsection{What is known and what is not yet known on the known-LID benchmark}
+
+For the exact E8 Gaussian4 coefficient checkpoint, the existing seed-0 replay
+selected $\sigma=0.1778$ on held-out source-train targets and obtained a test MAE
+of $1.129970$. A separate training-seed-1 replay selected $\sigma=0.1$ and
+obtained $0.971148$.
+
+These are only supervised baselines. A gain-based plateau selector on Gaussian4,
+Sphere and Spaghetti has not yet been measured. Arrow is excluded from this
+analysis by the user's decision; its renderer/target and scale confounds must
+not be used as confirmation of the mechanism.
+
+\section{Normalization, schedule and generation are separate questions}
+
+If the train preprocessing has the form
+\begin{equation}
+  \widetilde X=\frac{X-\mu}{a},
+\end{equation}
+then the model noise $\sigma_{\mathrm{model}}$ corresponds to the physical noise
+\begin{equation}
+  \sigma_{\mathrm{raw}}=a\,\sigma_{\mathrm{model}}.
+  \label{eq:normalization-scale}
+\end{equation}
+Scales of different implementations can be compared only after reduction to one
+physical coordinate system.
+
+For an affine/VP channel
+\begin{equation}
+  Y_t=\alpha_tX+\beta_tZ
+\end{equation}
+after dividing by $\alpha_t$ the equivalent VE noise ratio is
+\begin{equation}
+  \lambda_t=\frac{\beta_t}{\alpha_t}.
+  \label{eq:noise-ratio}
+\end{equation}
+Therefore schedulers must be compared at equal $\lambda$, not at equal nominal
+$t$.
+
+Generation from the prior usually requires the noise ratio to tend to a very
+large value (in VP, $\alpha_t\to0$). For endpoint LID, on the contrary, a small
+noise ratio is of interest. Consequently, a model trained only on a limited range
+of small/medium $\sigma$ can be useful as an LID field and at the same time lack
+a correct generative prior endpoint. This is not a contradiction but a
+difference between tasks.
+
+\section{Final statement of the hypothesis}
+
+\begin{summarybox}
+\textbf{Two-layer hypothesis.}
+
+\textbf{Population geometry.} As long as the rescaled reverse posterior stays
+within a single locally $d$-homogeneous chart, the Gaussian density slope and the
+posterior response give LID $d$. A geometric knee arises when the posterior
+delocalization along some intrinsic factor becomes order-one relative to the
+characteristic embedded scale of that factor. Different factors can create
+several knees.
+
+\textbf{Learned resolution.} A finite network may fail to reproduce the singular
+normal Jacobian below some $\delta_\theta$ and behave as a denoiser of a
+positively thick tube. Then an additional left transition $D\to d$ appears. The
+directional denoiser gain independently estimates the centre of this transition.
+The working $\sigma$ lies on its right shoulder, if that is separated from the
+first geometric exit.
+\end{summarybox}
+
+\fact Toy evidence supports both parts separately: the population torus shows the
+geometric scales, and the Gaussian tube shows the thickness/gain relation. The
+corrected learned torus shows that the posterior and FLIPD knees can follow the
+population geometry under a suitable training parameterization.
+
+\unknown It has not yet been shown that the effective thickness measured by the
+gain probe predicts the entrance to the plateau in a real known-LID checkpoint.
+Neither the universality of the threshold, nor a reliable label-free recovery of
+the full normal space, nor the existence of a plateau for every dataset/model
+pair has been shown.
+
+\section{Proposed confirmatory experiment}
+
+A clean next check should be prospectively frozen before looking at the test:
+\begin{enumerate}
+  \item Use E8 Gaussian4, Sphere and Spaghetti in coefficient space;
+        do not include Arrow.
+  \item Fix the existing checkpoints or train one deterministic checkpoint per
+        dataset. Do not run a wide seed sweep.
+  \item Split the source train into an optimizer-fit set and a disjoint selection
+        split. LID labels are allowed only for the supervised baseline.
+  \item Obtain the initial normal subspace from the fit-data covariance; for
+        Sphere and Spaghetti explicitly note its incomplete coverage.
+  \item With one batched probe measure the normal gains, tangent controls and
+        centre bias on a fixed log-grid.
+  \item Before the test, freeze $\eta$, the anchor quantile, the minimal length of
+        the contiguous plateau block, and the boundary-hit/abstention rules.
+  \item Compare three outcomes: the supervised source-train $\sigma$; the
+        gain-derived plateau $\sigma$; and the oracle best test $\sigma$ only as a
+        retrospective, non-deployable upper bound.
+  \item The report must contain not only the MAE but also the selected scales,
+        coverage/abstention, $E_N$, $E_T$, $B$, spectrum plots and sensitivity to
+        anchors. A query bootstrap estimates sampling uncertainty separately from
+        retraining uncertainty.
+\end{enumerate}
+
+The success criterion is not necessarily superiority over the supervised oracle.
+The method is successful if, without LID labels, it regularly finds an interior
+region of small error, does not land on the grid boundary, and honestly abstains
+where the model has no resolved plateau.
+
+\section{Additional ideas}
+
+\subsection{A plateau certificate instead of a point estimate}
+
+The strongest practical conclusion is to return the pair
+\begin{equation}
+  ([\sigma_L,\sigma_U],\ \text{confidence}),
+\end{equation}
+rather than a single $\sigma$. Here $\sigma_L$ is determined by normal
+suppression and $\sigma_U$ by tangent/geometric loss. Any point inside a wide
+interval should give a close LID; a narrow or empty interval automatically
+reports that the checkpoint is unsuitable for this point.
+
+\subsection{Directional thickness spectrum}
+
+Instead of a single $\delta$, estimate
+\begin{equation}
+  \{\delta_i(x)\}_{i\in N}.
+\end{equation}
+The working lower bound should be determined not by the median but by an upper
+quantile of the thickness, otherwise a few ``thick'' normal modes will retain a
+noticeable dimension. A wide or multimodal spectrum by itself explains a smeared
+or multistep first knee.
+
+\subsection{A no-plateau certificate as a useful result}
+
+If the thickest normal mode disappears only after the tangent modes have started
+to fall, no choice of a single $\sigma$ will repair the estimator. The right
+action is then not to tune the scale on test labels, but to retrain the model or
+return abstention. This turns the diagnostic from a selection heuristic into a
+check of the identifiability of LID by the given checkpoint.
+
+\subsection{Hysteresis and a monotone envelope}
+
+Scale-conditioned networks give local oscillations, which make the literal
+max-derivative jump. Instead of strong post-hoc smoothing one can use in advance:
+\begin{itemize}
+  \item an isotonic/monotone envelope for the normal leakage;
+  \item a requirement that the threshold hold on several neighbouring scales;
+  \item different enter/exit thresholds, that is, hysteresis;
+  \item disagreement between the raw and monotone curves as an uncertainty flag.
+\end{itemize}
+
+\subsection{Distinguish plateau selection from target crossing}
+
+Supervised MAE can select a point where positive normal leakage is accidentally
+compensated by negative tangent loss or bias. Such a point can have a perfect mean
+MAE but be unstable across datasets, queries and readouts. It is useful to
+publish separately:
+\begin{equation}
+  \sigma_{\mathrm{plateau}},
+  \qquad
+  \sigma_{\mathrm{crossing}},
+  \qquad
+  \sigma_{\mathrm{oracle\ test}}.
+\end{equation}
+Their coincidence is a result, not a premise.
+
+\subsection{Using the diagnostic to fix training}
+
+Gain curves give a localized Jacobian error that is invisible in the denoising
+MSE. Possible paired interventions:
+\begin{itemize}
+  \item endpoint preconditioning and high-noise-balanced weighting, which already
+        improved the torus;
+  \item more supervision near the detected transition without changing the
+        physical channel;
+  \item a scale-consistency loss to suppress oscillations;
+  \item a derivative-aware finite-difference loss on perturbed pairs;
+  \item a conservativity check/regularization for the score field;
+  \item the capacity/budget interaction, before attributing the error specifically
+        to finite capacity.
+\end{itemize}
+Each intervention should be compared paired on the same data, noise draws and
+physical scales. An improvement in the value loss without an improvement in the
+gain/Jacobian is not a fix of the LID interface.
+
+\subsection{A joint spatial map}
+
+One can compute $\sigma_L(x)$ and $\sigma_U(x)$ at the anchors and build a map of
+the local ``resolution margin''
+\begin{equation}
+  M(x)=\log\frac{\sigma_U(x)}{\sigma_L(x)}.
+\end{equation}
+A large $M$ means a wide reliable plateau; $M\leq0$ means no resolvable LID
+window. Such a map can be more informative than a single dataset-level scale and
+can explain heteroscedastic query errors.
+
+\section{Short list of conclusions}
+
+\begin{enumerate}
+  \item The theoretical limit $\sigma\to0$ and the practical learned limit are not
+        the same thing; model substitution requires control of the Jacobian.
+  \item In the tube model the centre of the first steep drop is at
+        $\sigma=\delta$ and normal gain $1/2$.
+  \item The one-forward gain probe estimates this centre well, but using it
+        directly as the LID scale is a mistake.
+  \item The entrance to the plateau must be set by the total normal leakage, which
+        depends on codimension, not by a universal gain of a single direction.
+  \item The full FLIPD additionally requires control of the tangent loss and of the
+        squared posterior bias.
+  \item The geometric loss of an embedded coordinate creates a different, right-hand
+        knee; the two-scale torus confirms the scale covariance of this mechanism.
+  \item A correct automatic method must look for a stable interval and be able to
+        decline to answer if the normal and tangent transitions overlap.
+  \item A real known-LID test of the gain-based plateau selector has not yet been
+        performed.
+\end{enumerate}
+
+\section*{Reproducibility map}
+\addcontentsline{toc}{section}{Reproducibility map}
+
+Exact formulas, code and current artifacts. The paths in the nested repository
+below are given relative to the directory \path{lid-estimation-generalization/}:
+\begin{itemize}
+  \item Gaussian/FLIPD identities: \path{paper/eng/main.tex}, the sections on
+        endpoint geometry and Gaussian diffusion;
+  \item pure readout implementation: \path{models/readouts.py};
+  \item two-scale torus: \path{experiments/ve_torus_knee.py};
+  \item tube/gain experiment: \path{experiments/ve_tube_thickness.py};
+  \item measured summaries: \path{artifacts/ve_torus_knee/}
+        and \path{artifacts/ve_tube_thickness/};
+  \item decisions and limitations: \path{discussion.md}, entries of 2--3 September 2026.
+\end{itemize}
+
+The main tube artifact passed the completeness check of the curves/gains/checkpoints
+and the repository suite at the time of measurement: 440 tests passed. Changes to
+baseline training remain opt-in; the historical campaign configuration was not
+silently replaced.
+
+\smallskip
+\noindent\textcolor{gray}{\footnotesize Document status: internal note.
+The numbers of the known-LID gain comparison remain pending; it is too early to
+make claims about transferring the method to real checkpoints.}
+
+\end{document}

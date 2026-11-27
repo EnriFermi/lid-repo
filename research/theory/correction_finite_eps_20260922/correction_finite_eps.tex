@@ -1,0 +1,284 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=17mm,top=15mm,bottom=17mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.1ex plus .3ex}{.6ex}
+\setlength{\parskip}{2pt}
+\setlist{nosep,leftmargin=*}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+
+\newcommand{\eps}{\varepsilon}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\II}{\mathrm{I\!I}}
+\newcommand{\Scal}{\mathrm{Scal}}
+\newcommand{\Rr}{\mathcal R^{\rm resp}_\eps}
+\newcommand{\Rd}{\mathcal R^{\rm dens}_\eps}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Cov}{Cov}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Correction at finite \texorpdfstring{$\eps$}{eps} on a smooth manifold without boundary}\\[2pt]
+{\small 22 September 2026}
+\end{center}
+
+\noindent\textbf{Question.} If the support is a smooth manifold without boundary,
+the limiting correction is zero (\texttt{cor:main-tangent}), but for $\eps>0$ it is
+nonzero. Does adding it bring the estimate closer to $d$? Population quantities
+and a Gaussian kernel are considered.
+
+\section{Three estimates as moments of one posterior}
+
+$R_\eps=X+\eps Z$, $Z\sim\mathcal N(0,I_D)$, query $x\in\operatorname{supp}\mu$,
+$W:=(X-x)/\eps$ with $X\sim\mathcal L(X\mid R_\eps=x)$. Then
+\begin{equation}
+ \Rd(x)=\E\norm W^2,\qquad \Rr(x)=\tr\Cov W,\qquad C_\eps(x)=\norm{\E W}^2 .
+ \label{eq:moments}
+\end{equation}
+\emph{Derivation.} $\rho_\eps(x)=(2\pi\eps^2)^{-D/2}\!\int e^{-\norm{x-y}^2/2\eps^2}\mu(dy)$, hence
+$\eps\partial_\eps\log\rho_\eps(x)=-D+\E\norm{X-x}^2/\eps^2$, and
+$\Rd=D+\eps\partial_\eps\log\rho_\eps=\E\norm W^2$. By Tweedie,
+$Jb_\eps=\eps^{-2}\Cov(X\mid R_\eps)$, so $\Rr=\tr Jb_\eps=\tr\Cov W$.
+Finally, $C_\eps=\norm{b_\eps(x)-x}^2/\eps^2=\norm{\E W}^2$, and
+$\E\norm W^2=\tr\Cov W+\norm{\E W}^2$ --- this is \texttt{prop:stein}.
+
+The question is thus which is closer to $d$: the second moment $\E\norm W^2$ or
+the variance $\tr\Cov W$.
+
+\section{Flat support: exact formulas}
+
+\begin{proposition}\label{prop:flat}
+Let $\mu=p\,\mathcal H^d\restriction_T$, where $T\ni x$ is an affine $d$-plane,
+$p\in C^2(T)$, $p>0$, and the derivatives of $p$ up to second order grow no faster
+than a polynomial. Put $p_\eps:=p*\mathcal N(0,\eps^2 I_d)$. Then for \emph{every}
+$\eps>0$
+\begin{equation}
+ C_\eps=\eps^2\norm{\nabla\log p_\eps(x)}^2,\qquad
+ \Rr=d+\eps^2\,\Delta\log p_\eps(x),\qquad
+ \Rd=d+\eps^2\,\frac{\Delta p_\eps(x)}{p_\eps(x)} .
+ \label{eq:flat}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+On $T\cong\R^d$ the posterior $W$ has density $q(w)\propto\varphi_d(w)f(w)$, where
+$f(w):=p(x+\eps w)$, and the normalization equals $\E_\varphi f(Z)=p_\eps(x)$. The
+Gaussian integration-by-parts formula $\E[Z_ig(Z)]=\E[\partial_ig(Z)]$ gives
+$\E[Z f]=\E[\nabla f]=\eps\,\E[\nabla p(x+\eps Z)]=\eps\nabla p_\eps(x)$, whence
+$\E W=\eps\nabla p_\eps/p_\eps$. Applying it to $g=Z_if$, we get
+$\E[Z_i^2f]=\E f+\E\,\partial_i^2f$ and, therefore,
+$\E[\norm Z^2f]=d\,p_\eps(x)+\eps^2\Delta p_\eps(x)$. Division by $p_\eps$ gives
+$\Rd$. From $\Rr=\Rd-C_\eps$ and
+$\Delta p_\eps/p_\eps-\norm{\nabla p_\eps}^2/p_\eps^2=\Delta\log p_\eps$ we obtain
+$\Rr$.
+\end{proof}
+
+Full is exact where $p_\eps$ is locally harmonic (a linear density); Response is
+exact where $\log p_\eps$ is harmonic (an exponential density). Pointwise, the
+correction improves the estimate if and only if
+$|\Delta p_\eps/p_\eps|<|\Delta\log p_\eps|$.
+
+\begin{corollary}[Gaussian density]\label{cor:gauss}
+Let $p=\mathcal N(0,\tau^2I_d)$ and $s:=\tau^2+\eps^2$. Then
+\[
+ \Rr=\frac{d\tau^2}{s},\qquad C_\eps=\frac{\eps^2\norm x^2}{s^2},\qquad
+ \Rd=d-\frac{\eps^2d}{s}+\frac{\eps^2\norm x^2}{s^2},\qquad
+ \E_{x\sim p}\Rr-d=-\frac{d\eps^2}{s},\qquad
+ \E_{x\sim p}\Rd-d=-\frac{d\eps^4}{s^2}.
+\]
+The correction helps at the point $x$ if and only if
+$0<\norm x^2<2ds$. The probability of this event is at least
+$\Pr(\chi^2_d<2d)=0.84,\,0.87,\,0.93,\,0.97$ for $d=1,2,5,10$.
+\end{corollary}
+\begin{proof}
+$p_\eps=\mathcal N(0,sI)$, $\nabla\log p_\eps=-x/s$, $\Delta\log p_\eps=-d/s$;
+substitute into \eqref{eq:flat}. The criterion takes the form
+$|\norm x^2/s-d|<d$, and for the means we use $\E\norm x^2=d\tau^2$.
+\end{proof}
+
+\section{Curved manifold: expansion to order $\eps^2$}
+
+$M\subset\R^D$ is a compact embedded $C^4$ submanifold without boundary,
+$\dim M=d$, $\mu=p\,\mathrm{vol}_M$, $p\in C^4(M)$, $p>0$. $\II_x(u,v)\in N_xM$ is
+the second fundamental form, $\{e_i\}$ is an orthonormal basis of $T_xM$,
+$\II_{ij}=\II(e_i,e_j)$,
+\[
+ H=\textstyle\sum_i\II_{ii},\qquad \norm\II^2=\sum_{ij}\norm{\II_{ij}}^2,\qquad
+ \Scal=\norm H^2-\norm\II^2\quad(\text{Gauss equation}).
+\]
+
+\begin{proposition}\label{prop:curved}
+Uniformly in $x\in M$ as $\eps\downarrow0$
+\begin{align}
+ C_\eps&=\eps^2\bigl(\norm{\nabla_M\log p}^2+\tfrac14\norm H^2\bigr)+O(\eps^4),
+ &&\norm{\E W_T}^2=\eps^2\norm{\nabla_M\log p}^2+O(\eps^4),\ \ \norm{\E W_N}^2=\tfrac14\eps^2\norm H^2+O(\eps^4),
+ \label{eq:C}\\
+ \Rr&=d+\eps^2\bigl(\Delta_M\log p-\tfrac12\Scal\bigr)+O(\eps^4), \label{eq:R}\\
+ \Rd&=d+\eps^2\bigl(\Delta_Mp/p+\tfrac14\norm H^2-\tfrac12\Scal\bigr)+O(\eps^4). \label{eq:F}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+\emph{(i) Localization.} A compact $C^2$ submanifold has positive reach, so for
+small $\delta$ the set $M\cap B(x,\delta)$ is a graph over $T_xM$, and the
+remainder $M\setminus B(x,\delta)$ contributes $O(e^{-\delta^2/4\eps^2})$ to all
+moments.
+
+\emph{(ii) Graph chart.} $y=x+u+h(u)$, $u\in T_xM$,
+$h(u)=\tfrac12\II(u,u)+\tfrac16K(u,u,u)+O(|u|^4)\in N_xM$. Since $u\perp h(u)$,
+\[
+ \norm{y-x}^2=|u|^2+\tfrac14\norm{\II(u,u)}^2+O(|u|^5),\qquad
+ \tfrac{d\mathrm{vol}}{du}=\sqrt{\det(I+Dh^\top Dh)}=1+\tfrac12\textstyle\sum_i\norm{\II(u,e_i)}^2+O(|u|^3).
+\]
+The metric in the chart is $g_{ij}=\delta_{ij}+O(|u|^2)$, so the Christoffel symbols
+at $x$ vanish and $\Delta_Mp(x)=\sum_i\partial_i^2p(x)$. Hence
+$p(y)=p(x)\bigl(1+g\cdot u+\tfrac12u^\top Qu+O(|u|^3)\bigr)$ with
+$g=\nabla_M\log p(x)$ and $\tr Q=\Delta_Mp/p$.
+
+\emph{(iii) Rescaling $u=\eps z$.} The posterior weight in $z\in\R^d$ equals
+\[
+ \varphi_d(z)\bigl[1+\eps\,g\cdot z+\eps^2B(z)+\eps^3O_{\rm odd}(z)+O(\eps^4)\bigr],\qquad
+ B=\underbrace{\tfrac12z^\top Qz+\tfrac12\textstyle\sum_i\norm{\II(z,e_i)}^2}_{B_2\ (\text{degree }2)}
+   \ \underbrace{-\ \tfrac18\norm{\II(z,z)}^2}_{B_4\ (\text{degree }4)} .
+\]
+Here $B_2$ comes from the density and the volume element, and $B_4$ from
+$e^{-\norm{\II(u,u)}^2/8\eps^2}$. The terms of order $\eps^3$ (the cubic terms of
+$p$ and $d\mathrm{vol}$, and also $|u|^5/\eps^2$) are odd in $z$. Moreover,
+$W_T=z$ and $W_N=h(\eps z)/\eps=\tfrac\eps2\II(z,z)+\tfrac{\eps^2}6K(z,z,z)+O(\eps^3)$.
+
+\emph{(iv) Gaussian moments.} Integration by parts gives
+$\E[z_iz_if]=\E f+\E[z_i\partial_if]$. Summing over $i$ and applying Euler's
+formula for a homogeneous $f$ of degree $k$, we get $\E[|z|^2f]=(d+k)\E f$. By
+Isserlis, $\E z_iz_jz_kz_l=\delta_{ij}\delta_{kl}+\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}$, whence
+\[
+ \E\,\II(z,z)=H,\qquad
+ \E\norm{\II(z,z)}^2=\textstyle\sum\langle\II_{ij},\II_{kl}\rangle\E z_iz_jz_kz_l=\norm H^2+2\norm\II^2,\qquad
+ \E\sum_i\norm{\II(z,e_i)}^2=\norm\II^2,\qquad \E z^\top Qz=\tr Q .
+\]
+
+\emph{(v) Full.} We have $\norm W^2=|z|^2+\tfrac{\eps^2}4\norm{\II(z,z)}^2+O(\eps^4)$
+(orthogonality $W_T\perp W_N$; odd terms vanish). Further,
+\[
+ \E_{\rm post}|z|^2=\frac{d+\eps^2\E[|z|^2B]}{1+\eps^2\E B}+O(\eps^4)
+ =d+\eps^2\bigl(2\E B_2+4\E B_4\bigr)+O(\eps^4)
+ =d+\eps^2\bigl(\tr Q+\norm\II^2-\tfrac12\norm H^2-\norm\II^2\bigr)+O(\eps^4).
+\]
+Adding $\tfrac{\eps^2}4(\norm H^2+2\norm\II^2)$, we obtain
+$\E\norm W^2=d+\eps^2(\tr Q+\tfrac12\norm\II^2-\tfrac14\norm H^2)$. It remains to
+note that $\tfrac12\norm\II^2-\tfrac14\norm H^2=\tfrac14\norm H^2-\tfrac12\Scal$; this is \eqref{eq:F}.
+
+\emph{(vi) Correction.} Tangent part:
+$\E W_T=\E_\varphi[z(1+\eps g\cdot z+\eps^2B)]/(1+O(\eps^2))+O(\eps^3)=\eps g+O(\eps^3)$,
+since $\E[zB]=0$ by parity. Normal part:
+$\E W_N=\tfrac\eps2\E_{\rm post}\II(z,z)+\tfrac{\eps^2}6\E_{\rm post}K(z,z,z)+O(\eps^3)$.
+Here $\E_{\rm post}\II(z,z)=H+\eps\E[\II(z,z)\,g\cdot z]+O(\eps^2)=H+O(\eps^2)$ and
+$\E_{\rm post}K=\E_\varphi K+O(\eps)=O(\eps)$. Hence $\E W_N=\tfrac\eps2H+O(\eps^3)$, which gives
+\eqref{eq:C}. Formula \eqref{eq:R} is obtained as Full $-\,C$ taking into account
+$\Delta\log p=\Delta p/p-\norm{\nabla\log p}^2$.
+\end{proof}
+
+\noindent Response senses only the \emph{intrinsic} curvature ($\Scal$), whereas Full and $C$
+also sense the \emph{extrinsic} one ($\norm H^2$).
+
+\section{Averaging over the data}
+
+\begin{corollary}\label{cor:avg}
+Denote $J(p):=\E_\mu\norm{\nabla_M\log p}^2$, the Fisher information along $M$. Then
+\[
+ \E_\mu\Rr-d=-\eps^2\bigl(J(p)+\tfrac12\E_\mu\Scal\bigr),\qquad
+ \E_\mu C_\eps=\eps^2\bigl(J(p)+\tfrac14\E_\mu\norm H^2\bigr),\qquad
+ \E_\mu\Rd-d=\eps^2\bigl(\tfrac14\E_\mu\norm H^2-\tfrac12\E_\mu\Scal\bigr),
+\]
+all equalities up to $O(\eps^4)$.
+\end{corollary}
+\begin{proof}
+By Green's formula on the closed $M$:
+$\E_\mu[\Delta_Mp/p]=\int_M\Delta_Mp=0$ and
+$\E_\mu[\Delta_M\log p]=\int_Mp\,\Delta_M\log p=-\int_M\nabla p\cdot\nabla\log p=-J(p)$.
+Substitute into \eqref{eq:C}--\eqref{eq:F}.
+\end{proof}
+
+On average, the tangent part of the correction removes \emph{exactly} the systematic
+underestimate of Response, $-\eps^2J(p)$, caused by the non-uniformity of the density.
+The normal part $\tfrac14\eps^2\E\norm H^2$ helps only if $\E\Scal>0$.
+
+\section{Examples}
+
+For a uniform density the biases equal $\eps^2\cdot{}$(the values in the table) $+\,O(\eps^4)$.
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+support & $\norm\II^2$, $\norm H^2$, $\Scal$ & $\Rr-d$ & $C_\eps$ & $\Rd-d$ & more accurate\\
+\midrule
+curve, curvature $\kappa$ & $\kappa^2,\ \kappa^2,\ 0$ & $0$ & $\kappa^2/4$ & $\kappa^2/4$ & Response\\
+cylinder $S^1(r)\times\R$ & $r^{-2},\ r^{-2},\ 0$ & $0$ & $1/(4r^2)$ & $1/(4r^2)$ & Response\\
+Clifford torus $S^1(r)^2\subset\R^4$ & $2r^{-2},\ 2r^{-2},\ 0$ & $0$ & $1/(2r^2)$ & $1/(2r^2)$ & Response\\
+$S^d(r)\subset\R^{d+1}$ & $\tfrac{d}{r^2},\ \tfrac{d^2}{r^2},\ \tfrac{d(d-1)}{r^2}$ & $-\tfrac{d(d-1)}{2r^2}$ & $\tfrac{d^2}{4r^2}$ & $\tfrac{d(2-d)}{4r^2}$ & Full ($d\ge2$)\\
+graph $\tfrac12(au^2+bv^2)$, $0$ & $a^2+b^2,\ (a+b)^2,\ 2ab$ & $-ab$ & $\tfrac14(a+b)^2$ & $\tfrac14(a-b)^2$ & depends\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $S^d(r)$ we have $\II=-r^{-1}g\,\nu$; for the torus the two circles lie in mutually
+orthogonal normal planes. The values in the table are obtained by substitution
+into \eqref{eq:C}--\eqref{eq:F}.
+
+\textbf{Circle of radius $\rho$, exact.} $y(\theta)=x+\rho(\sin\theta,\cos\theta-1)$,
+$\norm{y-x}^2=2\rho^2(1-\cos\theta)$, so the posterior distribution of $\theta$
+is proportional to $e^{a\cos\theta}$ --- a von Mises distribution with $a=\rho^2/\eps^2$. Denote
+$A=\E\cos\theta=I_1(a)/I_0(a)$; then $\E\sin\theta=0$ and
+$\E W=\sqrt a\,(0,A-1)$, whence
+\[
+ \Rd=2a(1-A),\qquad C_\eps=a(1-A)^2,\qquad \Rr=a(1-A^2).
+\]
+Using $A=1-\tfrac1{2a}-\tfrac1{8a^2}+O(a^{-3})$, we obtain
+$\Rd=1+\tfrac{\eps^2}{4\rho^2}+O(\eps^4)$, $C=\tfrac{\eps^2}{4\rho^2}+O(\eps^4)$ and $\Rr=1+O(\eps^4)$.
+
+\textbf{Sphere $S^2(\rho)$, exact.} With $t=\cos\theta$ the area element is
+$2\pi\rho^2dt$, and $\norm{y-x}^2=2\rho^2(1-t)$, so the posterior is
+$t\propto e^{at}$ on $[-1,1]$ and $\E t=\coth a-1/a$. Hence
+\[
+ \Rd=2a(1-\E t)=2-\frac{4a}{e^{2a}-1},\qquad C_\eps=a(1-\E t)^2=\frac{\eps^2}{\rho^2}+O(\eps^4),\qquad
+ \Rr=2-\frac{\eps^2}{\rho^2}+O(\eps^4).
+\]
+Full is exact up to an exponentially small error. This is Archimedes' theorem:
+$\mu(B(x,r))=\pi r^2/(4\pi\rho^2)$ exactly.
+
+\textbf{Numerical check} (\texttt{verify.py}, direct integration of the posterior).
+The formulas of Corollary~\ref{cor:gauss}, of the circle and of the sphere agree with
+quadrature to $10^{-8}$. The coefficients of $\eps^2$ for the graphs converge to the prediction:
+at $\eps=0.05$ one gets $(-0.304;\,0.421;\,0.118)$ against $(-0.3;\,0.4225;\,0.1225)$
+for $a=1,b=0.3$ and $(0.494;\,0.062;\,0.556)$ against $(0.5;\,0.0625;\,0.5625)$ for the saddle
+$a=1,b=-\tfrac12$.
+
+\section{Conclusions}
+\begin{enumerate}
+ \item Without boundary, $C_\eps=\eps^2\bigl(\norm{\nabla_M\log p}^2+\tfrac14\norm H^2\bigr)+O(\eps^4)$:
+       the tangent part comes from the non-uniform density, the normal part from the
+       extrinsic curvature. Pointwise, neither Response nor Full dominates.
+ \item On average over the data the density term in Full vanishes ($\int\Delta p=0$), while in
+       Response $-\eps^2J(p)$ remains. Therefore for a non-uniform density the correction
+       is useful even at finite $\eps$. For a Gaussian density the bias drops from
+       $O(\eps^2)$ to $O(\eps^4)$.
+ \item The curvature part is useful only when $\E\Scal>0$. The population-best combination
+       is $\Rr+C_T$ with $C_T=\norm{P_T(b_\eps-x)}^2/\eps^2$: its bias equals
+       $\eps^2(\Delta_Mp/p-\tfrac12\Scal)$, on average $-\tfrac12\eps^2\E\Scal$. This
+       requires an estimate of $T_xM$, for example from the spectrum of $Jb_\eps$.
+ \item For a learned denoiser
+       $\widehat C-C=(2\langle b_\eps-x,\delta b\rangle+\norm{\delta b}^2)/\eps^2$. At
+       interior points $b_\eps-x=O(\eps^2)$, and the term
+       $\norm{\delta b}^2/\eps^2\ge0$ remains; the population gain must be compared with it.
+\end{enumerate}
+
+\end{document}

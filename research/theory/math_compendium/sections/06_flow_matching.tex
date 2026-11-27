@@ -1,0 +1,266 @@
+\section{Flow matching: from the regression target to LID}
+\label{sec:fm}
+
+\subsection{What independent affine FM trains}
+
+The definition of flow matching and the relation between conditional regression and the velocity
+of the marginal distribution: \sref{fm}. Here we derive them for
+the independent affine interpolation used in the paper.
+
+Let
+\begin{equation}
+ Y_t=\alpha_tX+\beta_tZ,\qquad X\perp Z,\qquad
+ \lambda_t=\frac{\beta_t}{\alpha_t},\quad
+ a_t=\frac{\dot\alpha_t}{\alpha_t},\quad
+ \kappa_t=\partial_t\log\lambda_t
+ =\frac{\dot\beta_t}{\beta_t}-a_t.
+ \label{eq:fm-setup}
+\end{equation}
+At the interior times under consideration $\alpha,\beta>0$, $\kappa\ne0$.
+The point $X$ and the noise $Z$ are held fixed while the trajectory is differentiated.
+Its instantaneous velocity is $V_t=\dot\alpha_tX+\dot\beta_tZ$.
+The regression $\E\norm{v_\theta(Y_t,t)-V_t}^2$ is optimal at
+\begin{equation}
+ v_t^*(y)=\E[V_t\mid Y_t=y].
+ \label{eq:fm-optimal}
+\end{equation}
+Each observation $y$ may correspond to many pairs $(X,Z)$,
+so the optimal velocity is the average of the velocities of these pairs.
+
+In the coordinates $r=y/\alpha_t$ the channel is $r=X+\lambda_tZ$.
+Denote $b(r)=\E[X\mid r]$, $m(r)=\E[Z\mid r]$.
+Then
+\begin{equation}
+ r=b(r)+\lambda_tm(r),\qquad
+ v_t^*(y)=a_ty+\beta_t\kappa_tm(r).
+ \label{eq:fm-moment}
+\end{equation}
+The second formula is obtained by substituting $b=r-\lambda m$:
+$\dot\beta-\dot\alpha\lambda
+=\beta(\dot\beta/\beta-\dot\alpha/\alpha)=\beta\kappa$.
+Consequently, the posterior is recovered from the velocity:
+\begin{equation}
+ b_{\lambda_t}(r)
+ =r+\frac{a_ty-v_t^*(y)}{\alpha_t\kappa_t},
+ \qquad y=\alpha_tr.
+ \label{eq:fm-denoiser}
+\end{equation}
+
+\subsection{The matrix identity and the Response}
+
+Differentiate \eqref{eq:fm-moment} at fixed $t$.
+Since $J_yr=I/\alpha$,
+\[
+ J_yv_t^*(y)=a_tI_D+\lambda_t\kappa_tJ_rm(r),
+ \qquad J_rb(r)=I_D-\lambda_tJ_rm(r).
+\]
+Eliminating $J_rm$, we obtain
+\begin{equation}
+ \boxed{J_rb_{\lambda_t}(r)
+ =I_D+\frac{a_tI_D-J_yv_t^*(y)}{\kappa_t}.}
+ \label{eq:fm-matrix}
+\end{equation}
+Taking the trace:
+\begin{equation}
+ \boxed{R_{\rm FM}(x,t)
+ =D+\frac{Da_t-\diver_yv_t^*(\alpha_tx)}{\kappa_t}.}
+ \label{eq:fm-response}
+\end{equation}
+The identity does not use Gaussianity. For any admissible
+independent source with a flat tangent object and $\lambda_t\to0$
+we get $R_{\rm FM}\to d$.
+If the source is radial, the normalized matrix tends to $P_T$.
+At the boundary this Response branch is in general biased.
+
+Independence is needed to identify the channel with a fixed additive kernel.
+The algebra of conditional means has a broader meaning, but the geometric theorem
+cannot automatically be transferred to a dependent pair $(X,Z)$.
+
+\subsection{The continuity equation and the general Full}
+
+For a smooth test function $\phi$:
+\[
+ \partial_t\E[\phi(Y_t)]
+ =\E[\nabla\phi(Y_t)^\top V_t]
+ =\int\nabla\phi(y)^\top v_t^*(y)p_t(y)\dd y.
+\]
+Integration by parts gives
+$\partial_tp_t=-\diver(p_tv_t^*)$.
+This is a law of conservation of probability: the change of mass in a region equals the
+flux through its boundary. The standard formulation: \sref{continuity}.
+Dividing by $p_t$, we get
+\[
+ \partial_t\log p_t=-\diver v_t^*-v_t^{*\top}s_t.
+\]
+For fixed $x$ we differentiate the density
+$\rho_{\lambda_t}(x)=\alpha_t^Dp_t(\alpha_tx)$:
+\[
+ \partial_t\log\rho_{\lambda_t}(x)
+ =Da_t-\diver v_t^*(y)+(a_ty-v_t^*(y))^\top s_t(y).
+\]
+Dividing by $\kappa_t$ gives
+\begin{equation}
+ \boxed{F_{\rm FM}(x,t)
+ =D+\frac{Da_t-\diver v_t^*(y)
+                 +(a_ty-v_t^*(y))^\top s_t(y)}{\kappa_t},
+ \quad y=\alpha_tx.}
+ \label{eq:fm-full-general}
+\end{equation}
+For general noise this requires the score of the marginal \emph{in addition to} the velocity.
+A velocity prediction alone is usually insufficient for the Full.
+The exception for Student noise, via an additional derivative with respect to the scale,
+is derived in the next section.
+
+\subsection{Gaussian FM: the score and the Full from the velocity alone}
+
+For standard Gaussian $Z$,
+$s_t(y)=-m(y/\alpha)/\beta_t$.
+From \eqref{eq:fm-moment}
+\begin{equation}
+ s_t(y)=\frac{a_ty-v_t^*(y)}{\beta_t^2\kappa_t}.
+ \label{eq:fm-score}
+\end{equation}
+Therefore
+\begin{equation}
+ \boxed{F_{\rm FM}(x,t)=R_{\rm FM}(x,t)
+ +\frac{\norm{v_t^*(\alpha_tx)-a_t\alpha_tx}^2}
+             {\beta_t^2\kappa_t^2}.}
+ \label{eq:fm-full-gaussian}
+\end{equation}
+This is exactly $\tr Jb+\norm{b-x}^2/\lambda^2$.
+For one and the same field, the Full formula and FM-to-score followed by FLIPD
+coincide algebraically. They are not independent methods.
+
+\subsection{Rectified flow: computing every coefficient}
+
+The paper's orientation: $\alpha_t=t$, $\beta_t=1-t$, with the data at $t\uparrow1$.
+Then
+\[
+ a_t=1/t,\qquad \lambda_t=(1-t)/t,\qquad
+ \kappa_t=-\frac1{1-t}-\frac1t=-\frac1{t(1-t)}.
+\]
+The raw target is $X-Z$. Substitution into the matrix identity gives
+\begin{align}
+ Jb_\lambda(r)&=t[I_D+(1-t)J_yv_t^*(tr)],\\
+ b_\lambda(x)&=tx+(1-t)v_t^*(tx),\\
+ \boxed{R_{\rm RF}(x,t)}&=\boxed{t[D+(1-t)\diver v_t^*(tx)]},\\
+ \boxed{F_{\rm RF}(x,t)}
+ &=\boxed{t[D+(1-t)\diver v_t^*(tx)]
+                  +t^2\norm{v_t^*(tx)-x}^2}.
+ \label{eq:rf-final}
+\end{align}
+For a query at the physical scale $\lambda$ we take $t=1/(1+\lambda)$.
+In the implementation the network condition is $999t$, but the physical velocity remains the
+derivative with respect to $t$: the output must not be multiplied by $999$ because of the condition encoding.
+The limit at $t=1$ is computed as a limit; plugging into the network
+exactly at the untrained endpoint does not replace it.
+
+\subsection{The trigonometric trajectory}
+
+Let $\omega=\pi/2$, $\alpha=\sin(\omega t)$,
+$\beta=\cos(\omega t)$, $t\uparrow1$.
+Then $\dot\alpha=\omega\beta$, $\dot\beta=-\omega\alpha$,
+$a=\omega\beta/\alpha$, $\kappa=-\omega/(\alpha\beta)$.
+The velocity target is $\omega(\beta X-\alpha Z)$.
+We obtain
+\begin{align}
+ b_\lambda(x)&=\alpha^2x+\frac{\beta}{\omega}v_t^*(\alpha x),\\
+ R_{\rm trig}(x,t)&=\alpha^2D+\frac{\alpha\beta}{\omega}
+                              \diver v_t^*(\alpha x),\\
+ F_{\rm trig}(x,t)&=R_{\rm trig}
+       +\frac{\alpha^2}{\omega^2}
+           \norm{v_t^*(\alpha x)-\omega\beta x}^2.
+ \label{eq:trig-final}
+\end{align}
+For $\lambda=\beta/\alpha$ we have
+$\alpha=(1+\lambda^2)^{-1/2}$,
+$\beta=\lambda(1+\lambda^2)^{-1/2}$ and
+$t=2\arctan(1/\lambda)/\pi$.
+These coefficients differ from RF, although in canonical coordinates
+the two exact posteriors coincide for a common Gaussian $\lambda$.
+
+\subsection{Logarithmic noise and posterior controls}
+
+If the intrinsic time is $u=\log\lambda$, $\alpha=1$, $\beta=e^u$,
+then $a=0$, $\kappa=1$, and the velocity target is $\lambda Z$.
+Hence
+\[
+ b_\lambda(x)=x-v_u(x),\qquad R=D-\diver v_u(x),\qquad
+ F=D-\diver v_u(x)+\norm{v_u(x)}^2/\lambda^2.
+\]
+If a network $B_\theta$ is trained directly to predict $X$ from the input
+$y=\alpha_s(\lambda)(X+\lambda Z)$, then
+\begin{equation}
+ b_{\theta,s}^{\rm can}(x,\lambda)
+ =B_\theta(\alpha_s(\lambda)x,\log\lambda),\quad
+ R=\alpha_s(\lambda)\tr J_yB_\theta,\quad
+ F=R+\norm{B_\theta-x}^2/\lambda^2.
+ \label{eq:posterior-controls}
+\end{equation}
+The three controlled $\alpha_s$ are
+$1$, $(1+\lambda)^{-1}$ and $(1+\lambda^2)^{-1/2}$.
+They correspond to the log-noise, rectified and VP/trigonometric posteriors.
+These are parameters of the experimental controls, not three new theorems.
+
+\subsection{Conditional risk and covariance}
+
+Conditionally on $Y_t=y$ we have $Z=(y-\alpha X)/\beta$.
+Therefore the random target velocity is represented as
+\[
+ V_t=-\alpha_t\kappa_tX+\frac{\dot\beta_t}{\beta_t}y.
+\]
+The constant term does not affect the covariance:
+\[
+ \Cov(V_t\mid y)=\alpha_t^2\kappa_t^2\Cov(X\mid y).
+\]
+Denote the irreducible conditional risk by
+$\ell_t^*(y)=\E[\norm{V_t-v_t^*(y)}^2\mid y]$.
+For Gaussian noise, \eqref{eq:covariance-notes} and
+\eqref{eq:fm-matrix} give
+\begin{equation}
+ \frac{\Cov(X\mid y)}{\lambda_t^2}
+ =I_D+\frac{a_tI_D-Jv_t^*(y)}{\kappa_t},\qquad
+ \boxed{\frac{\ell_t^*(y)}{\beta_t^2\kappa_t^2}=R_{\rm FM}(y/\alpha,t).}
+ \label{eq:fm-risk}
+\end{equation}
+For RF $\beta^2\kappa^2=1/t^2$, that is, $R_{\rm RF}=t^2\ell_t^*$.
+Without Gaussianity the equality of the risk with the covariance remains, while the equality
+with the Response disappears in general.
+
+For a trained $v_\theta$ the conditional MSE equals
+$\ell_t^*(y)+\norm{v_\theta(y)-v_t^*(y)}^2$.
+The average training loss averages also over $y,t$, and is sometimes divided by $D$.
+Therefore a number from the training log cannot be substituted for the
+exact \emph{conditional} risk in \eqref{eq:fm-risk}.
+
+\subsection{Why equivalence of formulas does not mean equivalence of training}
+
+For a common $\lambda$ the exact posteriors in native coordinates satisfy
+\[
+ B_s^*(y,\log\lambda)=b_\lambda(y/\alpha_s),\qquad
+ J_yB_s^*=\alpha_s^{-1}J_rb_\lambda.
+\]
+The coefficient cancels in the readout, but the network sees different input amplitudes.
+For globally centered data with $\E\norm X^2/D=1$ and unit noise
+the root-mean-square input amplitude is
+$\alpha_s\sqrt{1+\lambda^2}$.
+It equals $\sqrt{1+\lambda^2}$ for log-noise,
+$\sqrt{1+\lambda^2}/(1+\lambda)$ for RF, and $1$ for trig.
+
+The paper's controlled posterior objective:
+\[
+ \E_{\ell,X,Z}\left[e^{-2\ell}
+ \norm{B_{\theta,s}(\alpha_s(e^\ell)(X+e^\ell Z),\ell)-X}^2\right],
+ \qquad\ell=\log\lambda.
+\]
+To express the direct-velocity error in the same units,
+its square must be multiplied by $1/(\alpha\kappa\lambda)^2$:
+by \eqref{eq:fm-denoiser} the posterior error equals
+$-e_v/(\alpha\kappa)$.
+The native RF/trig models in the benchmark are trained with other, unweighted MSEs;
+the identity of the population formulas does not make their objectives the same.
+If in the controls the input $Y$ is replaced by $Y/\alpha_s$, then, all else being equal,
+the difference between the training examples also disappears. This is a mathematical description
+of an intervention, not a statement that an experiment has been run.
+
+\src{Native affine FM theorem; Gaussian covariance and conditional-risk interfaces; affine and Gaussian proofs; Appendix How Training Changes the Flow-Matching Readout; native contracts.}

@@ -1,0 +1,189 @@
+\section{Coordinate changes and diffusion estimators}
+\label{sec:diffusion}
+
+\subsection{The general adapter principle}
+
+The theorem uses the data coordinates $r$ and the width $\eps$.
+Suppose the model uses $y=\Phi_t(r)$, where $\Phi_t$ is a known
+smooth invertible local transformation.
+If the density in its coordinates is $p_t^y$, then in the original coordinates
+\begin{equation}
+ \bar p_t(r)=p_t^y(\Phi_t(r))|\det D\Phi_t(r)|.
+ \label{eq:pullback}
+\end{equation}
+The power of the determinant is checked by conservation of the probability of a set:
+\[
+ \int_A\bar p_t(r)\,\dd r
+ =\int_{\Phi_t(A)}p_t^y(y)\,\dd y
+ =\int_A p_t^y(\Phi_t(r))|\det D\Phi_t(r)|\,\dd r.
+\]
+Let
+$\bar p_t(r)=w_t(r)\rho_{\eps(t)}^Q(r)$ and
+$\kappa_t=\partial_t\log\eps(t)\ne0$.
+The chain rule gives
+\begin{equation}
+ D+\frac{\partial_t\log\bar p_t(x)}{\kappa_t}
+ =F_Q(x,\eps(t))
+   +\frac{\partial_t\log w_t(x)}{\kappa_t}.
+ \label{eq:adapter-density}
+\end{equation}
+If the last term tends to zero and the general theorem holds,
+we obtain $d$. In the derivative, $x$ is fixed, but $\Phi_t(x)$
+moves, and the determinant changes as well:
+\[
+ \partial_t\log\bar p_t(x)
+ =(\partial_t\log p_t^y)(\Phi_t(x))
+  +\partial_t\Phi_t(x)^\top s_t^y(\Phi_t(x))
+  +\partial_t\log|\det D\Phi_t(x)|.
+\]
+Dropping any term changes the estimator.
+A change of clock $t=t(s)$ multiplies the numerator and $\kappa$
+by the same factor $\dd t/\dd s$, so the ratio is invariant.
+
+For a reconstruction that outputs the clean $X$ in the original coordinates,
+$\bar B_t(r)=B_t^y(\Phi_t(r))$ and
+$J\bar B_t=J_yB_t^y\,D\Phi_t$.
+If the model outputs a transformed clean vector, one must first return
+it to the $X$ coordinates; this is a separate output transformation.
+The requirement for transferring the Response is convergence of the error of the \emph{Jacobian}
+to zero. Closeness of the reconstruction values alone is not sufficient.
+
+\subsection{Linear diffusion marginals}
+
+The linear SDEs and the VP/VE notation are taken from \sref{diffusion}.
+Below, the coefficients are translated into a single noise scale in data coordinates.
+
+Let
+\begin{equation}
+ Y_t=\psi_tX+\sigma_t Z,\qquad Z\sim\mathcal N(0,I_D),\quad
+ \lambda_t=\sigma_t/\psi_t,\quad \psi_t,\sigma_t>0.
+\end{equation}
+This means that after division by $\psi_t$ the observation equals
+$X+\lambda_tZ$. Therefore
+\[
+ p_t(y)=\psi_t^{-D}\rho_{\lambda_t}(y/\psi_t).
+\]
+For an original point $x$ the correct model query is $y=\psi_tx$.
+The score and its divergence transform as follows:
+\begin{align}
+ s_{\lambda_t}^{\rm can}(x)&=\psi_t s_t(\psi_tx),\\
+ \diver_xs_{\lambda_t}^{\rm can}(x)
+ &=\psi_t^2\diver_ys_t(\psi_tx).
+\end{align}
+The first coefficient arises from the derivative of the argument, the second
+from one more derivative. Substituting into \eqref{eq:flipd-canonical}
+and using $\lambda_t^2\psi_t^2=\sigma_t^2$ gives
+\begin{equation}
+ \boxed{F_{\rm diffusion}(x,t)
+ =D+\sigma_t^2[\diver_ys_t(\psi_tx)+\norm{s_t(\psi_tx)}^2].}
+ \label{eq:diffusion-final}
+\end{equation}
+The Response is obtained by deleting the squared term.
+The exact score is used here, so the equality with the density branch is exact.
+When $s_\theta$ is substituted, denote the result by $F_\theta$;
+then a model error appears.
+
+Both branches have limit $d$ on a regular interior stretch.
+At a uniform boundary the Full limit is guaranteed, while the Response has
+the deficit described above.
+
+\subsection{From the stochastic equation to the noise scale}
+
+The linear stochastic equation
+\[
+ \dd Y_t=f(t)Y_t\dd t+g(t)\dd W_t
+\]
+is understood in the It\^o sense. For a deterministic continuous
+function $a$ its stochastic integral is defined as the mean-square
+limit of sums as the partition is refined:
+\[
+ \int_0^t a(u)\,\dd W_u
+ =\lim_{\max(t_{i+1}-t_i)\to0}
+       \sum_i a(t_i)(W_{t_{i+1}}-W_{t_i}).
+\]
+For continuous $a$ these sums converge and have limiting covariance
+$I_D\int_0^t a(u)^2\,\dd u$.
+Brownian motion and the construction of the It\^o integral: \sref{brownian}, \sref{ito}.
+The notation for the stochastic equation means its integral form:
+$Y_t=X+\int_0^t f(u)Y_u\,\dd u+\int_0^t g(u)\,\dd W_u$.
+Put $\psi_t=\exp(\int_0^t f(u)\dd u)$.
+Multiplication by the integrating factor gives
+\[
+ Y_t=\psi_tX+\psi_t\int_0^t\frac{g(u)}{\psi_u}\dd W_u,\qquad
+ \sigma_t^2=\psi_t^2\int_0^t\frac{g(u)^2}{\psi_u^2}\dd u.
+\]
+The stochastic integral in the formula for $Y_t$ is Gaussian, since
+a sum of independent Gaussian increments has the sum of the covariances.
+Hence
+\begin{equation}
+ \lambda_t^2=\int_0^t g(u)^2/\psi_u^2\dd u.
+ \label{eq:diffusion-clock}
+\end{equation}
+This is a derivation of a physical scale, not a choice of a convenient name for time.
+
+For VP one takes $f=-\beta/2$, $g=\sqrt\beta$:
+$\psi_t=e^{-\frac12\int_0^t\beta}$,
+$\sigma_t^2=1-\psi_t^2$.
+In the current protocol $\beta(t)=0.1+19.9t$, hence
+\[
+ H(t)=0.1t+9.95t^2,\quad
+ \psi_t=e^{-H(t)/2},\quad
+ \lambda_t^2=e^{H(t)}-1.
+\]
+For a given $\lambda$:
+\begin{equation}
+ t(\lambda)=
+ \frac{-0.1+\sqrt{0.01+39.8\log(1+\lambda^2)}}{19.9}.
+ \label{eq:vp-inverse}
+\end{equation}
+This root is chosen by the condition $t\ge0$.
+
+For VE one has $\psi=1$ and the scale used is
+$\sigma_t=0.01\,5000^t$.
+Consequently,
+$t(\lambda)=\log(\lambda/0.01)/\log5000$.
+The trained interval starts at a positive noise level $0.01$;
+it does not by itself contain the mathematical limit $\lambda=0$.
+
+\subsection{How to use a noise-predicting network}
+
+In a Gaussian channel the optimal noise predictor
+$n^*(y,t)=\E[Z\mid Y_t=y]$ satisfies
+$s_t(y)=-n^*(y,t)/\sigma_t$.
+In the paper's protocol the raw output $h_\theta$ is trained on \emph{$-Z$},
+so $s_\theta=h_\theta/\sigma_t$.
+The reconstruction of the original $X$:
+\begin{equation}
+ b_\lambda(x)=x+\lambda h_\theta(\psi_tx,t).
+ \label{eq:negative-noise-adapter}
+\end{equation}
+For VP $\psi_t=(1+\lambda^2)^{-1/2}$; for VE $\psi_t=1$.
+We compute
+\[
+ R=\tr J_x b_\lambda(x),\qquad
+ F=R+\norm{b_\lambda(x)-x}^2/\lambda^2.
+\]
+The derivative $J_x$ must pass through the input $\psi_tx$ as well.
+If the network predicts $+Z$, the sign in front of $\lambda h_\theta$ changes.
+If it outputs a ready-made denoised $X$, formula
+\eqref{eq:negative-noise-adapter} is not needed at all: we use that output.
+
+Regression on the noise is justified by \eqref{eq:regression-pythagoras}.
+The same noise vector must be used in the corrupted input
+and in the target $-Z$. Independently resampled noise in the target has conditional
+mean zero and defines a different problem.
+
+\subsection{What does not follow from the adapter}
+
+For a kernel $K_u$ that depends on $X$ conditionally, one must check
+weighted convergence to $K_x$ and of the derivatives. If the observation
+is determined deterministically by the clean $X$ (a Monge coupling), the transition law
+may be a delta measure without a density in $\R^D$; the conditions of class K
+are not satisfied automatically.
+For a decoder $Y_\eps=g(Z)+\eps\xi$ the theorem applies if $g$
+locally defines an embedded manifold, the density on it is positive,
+and there are no additional accumulating branches nearby.
+But an approximate VAE encoder does not become an exact posterior merely by the
+name of the architecture: a separate error estimate for its derivatives is needed.
+
+\src{Adapter principle; Gaussian diffusion and FLIPD; Diffusion Derivations; the explicit VP/VE learning contracts from the experimental protocol.}

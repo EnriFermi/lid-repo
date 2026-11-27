@@ -1,0 +1,221 @@
+\section{Second-order correction: density and curvature}
+\label{sec:curvature}
+
+\subsection{Which new geometric quantities are needed}
+
+The main theorem gives a limit but not the rate of approach.
+For Gaussian smoothing on a $C^4$ manifold with
+$\pM\in C^2$, $\pM(x)>0$, the paper computes the term of order $\eps^2$.
+Here $\pM$ is the scalar density with respect to area,
+defined in \eqref{eq:surface-density-sets}, and $d=m=d(x)$.
+It is assumed that the far tails are negligible also at this order.
+
+In orthonormal tangent coordinates near $x=0$
+write the graph as $\phi(u)=(u,f(u))$, where
+$f:\R^d\to\R^{D-d}$, $f(0)=0$, $Df(0)=0$.
+Its second derivatives form the \emph{second fundamental form}:
+\[
+ II_{ij}=\partial_i\partial_j f(0)\in\R^{D-d},\qquad
+ II(u,u)=\sum_{ij}II_{ij}u_iu_j.
+\]
+It describes how the surface departs from the tangent plane:
+$f(u)=\frac12II(u,u)+O(\norm u^3)$.
+Denote
+\[
+ \norm{II}^2=\sum_{ij}\norm{II_{ij}}^2,\qquad H=\sum_iII_{ii}.
+\]
+$H$ is the \emph{unnormalized} mean curvature vector:
+there is no division by $d$ here. Another convention would change the coefficients.
+Definitions of the second fundamental form and its trace: \sref{secondform}.
+We use the sign $II_{ij}=\partial_i\partial_j f(0)$; the literature sometimes has
+the opposite sign, which does not change the squared norms below.
+
+The induced metric (\sref{metric}) in the coordinates $u$ is
+$g_{ij}=\partial_i\phi^\top\partial_j\phi$.
+Let $g^{ij}$ be the entries of the inverse matrix $g^{-1}$.
+The Laplace--Beltrami operator (\sref{laplacian}) acts on the function $\pM$ in this chart as
+\[
+ (\Delta_{\mathcal M}\pM)(\phi(u))
+ =\frac1{\sqrt{\det g}}
+   \partial_i\left(\sqrt{\det g}\,g^{ij}\partial_j(\pM\circ\phi)\right).
+\]
+Repeated indices are summed.
+At the point $u=0$ the graph has $g=I$ and the first derivatives of $g$ vanish,
+so $\Delta_{\mathcal M}\pM(0)=\sum_i\partial_i^2(\pM\circ\phi)(0)$.
+For computing the coefficient this is sufficient.
+
+\subsection{Expansion of the three factors of the integral}
+
+The density at $0$:
+\[
+ \rho_\eps(0)=(2\pi)^{-D/2}\eps^{-D}
+ \int e^{-\norm{\phi(u)}^2/(2\eps^2)}\pM(\phi(u))J_\phi(u)\dd u.
+\]
+Put $u=\eps z$ and expand the kernel, the area, and the density.
+In all expectations below $Z\sim\mathcal N(0,I_d)$.
+
+\textbf{Kernel.}
+The tangent and normal components are orthogonal, hence
+\[
+ \norm{\phi(u)}^2=\norm u^2+\frac14\norm{II(u,u)}^2+O(\norm u^5).
+\]
+Therefore
+\[
+ e^{-\norm{\phi(\eps z)}^2/(2\eps^2)}
+ =e^{-\norm z^2/2}
+   \left[1-\frac{\eps^2}{8}\norm{II(z,z)}^2+o(\eps^2)\right].
+\]
+The remainder is initially local in $z$; for the integral
+one uses domination and the Gaussian tail.
+
+\textbf{Area.}
+$D\phi^\top D\phi=I+(Df)^\top Df$.
+From $\sqrt{\det(I+A)}=1+\frac12\tr A+O(\norm A^2)$:
+\[
+ J_\phi(\eps z)=1+\frac{\eps^2}{2}
+             \sum_i\norm{II(z,e_i)}^2+o(\eps^2).
+\]
+
+\textbf{Density.}
+The ordinary Taylor formula:
+\[
+ \pM(\phi(\eps z))=\pM(0)+\eps\nabla_{\mathcal M}\pM(0)^\top z
+ +\frac{\eps^2}{2}\sum_{ij}p_{ij}(0)z_iz_j+o(\eps^2).
+\]
+Here $p_{ij}(0)=\partial_i\partial_j(\pM\circ\phi)(0)$.
+The linear term is odd and vanishes after Gaussian integration.
+
+\subsection{Gaussian moments and the final coefficient}
+
+We need $\E Z_iZ_j=\delta_{ij}$ and
+\[
+ \E Z_iZ_jZ_kZ_l=
+ \delta_{ij}\delta_{kl}+\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}.
+\]
+The last equality follows from independence, the vanishing of odd
+moments, $\E Z_i^2=1$ and $\E Z_i^4=3$.
+Expanding the squares, we obtain
+\begin{align}
+ \E\sum_i\norm{II(Z,e_i)}^2&=\norm{II}^2,\\
+ \E\norm{II(Z,Z)}^2&=\norm H^2+2\norm{II}^2.
+\end{align}
+Therefore the coefficient of $\eps^2$ in the integral is
+\begin{align}
+ B(x)&=\frac12\Delta_{\mathcal M}\pM
+       +\frac{\pM}{2}\norm{II}^2
+       -\frac{\pM}{8}(2\norm{II}^2+\norm H^2)\notag\\
+ &=\frac12\Delta_{\mathcal M}\pM
+       +\pM\left(\frac14\norm{II}^2-\frac18\norm H^2\right).
+\end{align}
+Thus
+\begin{equation}
+ \boxed{\rho_\eps(x)
+ =(2\pi)^{-(D-d)/2}\eps^{d-D}
+  \left[\pM(x)+\eps^2 B(x)+o(\eps^2)\right].}
+ \label{eq:second-density-notes}
+\end{equation}
+Every geometric coefficient is obtained from elementary
+Taylor expansion and Gaussian moments, without assuming that the
+reader is familiar with differential geometry.
+
+\subsection{The scale derivative without differentiating the remainder}
+
+The formal logarithmic derivative of \eqref{eq:second-density-notes}
+gives $d+2\eps^2B/\pM$. To justify this, we differentiate the original kernel.
+For a Gaussian, $D+\partial_{\log\eps}$ replaces it by
+$\norm{\phi(u)}^2/\eps^2$ times the same kernel.
+Let us show the coefficient directly.
+
+Let $P_2(z)$ be the sum of the quadratic corrections from the Hessian of $\pM$
+and from the area, and let $Q_4(z)=\norm{II(z,z)}^2$.
+In the denominator the coefficient is $B=\E P_2-\frac{\pM}{8}\E Q_4$.
+In the numerator one adds $\norm z^2+\frac{\eps^2}{4}Q_4(z)$.
+For a homogeneous polynomial $P_m$ of degree $m$ integration by parts gives
+\[
+ \E[\norm Z^2P_m(Z)]=(d+m)\E P_m(Z).
+\]
+Proof: $\E[Z_i^2P]=\E[P+Z_i\partial_iP]$;
+sum over $i$ and use $\sum_i z_i\partial_iP_m=mP_m$.
+The difference between the numerator coefficient and $d$ times the denominator coefficient:
+\[
+ 2\E P_2-\frac{4\pM}{8}\E Q_4+\frac{\pM}{4}\E Q_4
+ =2\left(\E P_2-\frac{\pM}{8}\E Q_4\right)=2B.
+\]
+After division:
+\begin{equation}
+ \boxed{F(x,\eps)=d+\eps^2\left[
+ \frac{\Delta_{\mathcal M}\pM(x)}{\pM(x)}
+ +\frac12\norm{II_x}^2-\frac14\norm{H_x}^2\right]+o(\eps^2).}
+ \label{eq:second-lid-notes}
+\end{equation}
+The smoothness and tail assumptions provide control
+of the remainders in both integrals.
+
+\subsection{Relation to the geodesic coordinates of the paper}
+
+The paper uses $\exp_x(u)$, the point obtained by moving along the geodesic
+from $x$ with initial velocity $u$ for unit time.
+A geodesic on an embedded manifold is a curve whose acceleration
+is orthogonal to the tangent space. Definitions of the geodesic,
+the exponential map and normal coordinates:
+\sref{geodesic}, \sref{normalcoordinates}. In these coordinates
+\begin{align}
+ \norm{\exp_x(u)-x}^2
+ &=\norm u^2-\frac1{12}\norm{II(u,u)}^2+O(\norm u^5),\\
+ J_{\exp_x}(u)
+ &=\sqrt{\det g(u)}
+ =1-\frac16{\rm Ric}_{ij}u_iu_j+O(\norm u^3).
+\end{align}
+The area of a set in this chart equals
+$\int\mathbf1_A(\exp_x(u))J_{\exp_x}(u)\,\dd u$,
+as in \eqref{eq:surface-measure-sets}.
+The sign of the chord correction is different: the length along the surface is fixed,
+not the tangent projection. For a geodesic $\gamma(s)$ constant speed
+gives $\gamma'\cdot\gamma''=0$ and
+$\gamma'\cdot\gamma^{(3)}=-\norm{\gamma''}^2$.
+In the square of $\gamma(s)-\gamma(0)$ the fourth-order coefficient equals
+$(1/4-1/3)\norm{\gamma''}^2=-\norm{\gamma''}^2/12$;
+the normal acceleration equals $II$.
+
+The Ricci tensor ${\rm Ric}_{ij}$ describes the second correction to the volume;
+its trace ${\rm Scal}$ is called the scalar curvature.
+More precisely, Ricci is obtained by contracting the Riemann curvature tensor, and
+${\rm Scal}=\tr_g{\rm Ric}$ is the second contraction; definitions:
+\sref{ricci}.
+The Gauss equation (\sref{gauss}) for a submanifold of Euclidean space:
+\[
+ {\rm Scal}=\norm H^2-\norm{II}^2.
+\]
+Therefore the total curvature coefficient
+\[
+ \frac1{24}(2\norm{II}^2+\norm H^2)
+ -\frac16(\norm H^2-\norm{II}^2)
+ =\frac14\norm{II}^2-\frac18\norm H^2
+\]
+coincides with the coefficient already derived independently from the graph.
+To understand the result the preceding graph derivation suffices.
+
+\subsection{Examples and the often-lost term}
+
+The rule for the derivative of a logarithm on a surface gives
+\begin{equation}
+ \frac{\Delta_{\mathcal M}\pM}{\pM}
+ =\Delta_{\mathcal M}\log\pM+\norm{\nabla_{\mathcal M}\log\pM}^2.
+\end{equation}
+Keeping only $\Delta\log\pM$ means losing the squared gradient.
+For a circle of radius $R$ with constant density
+$d=1$, $\norm{II}^2=\norm H^2=1/R^2$:
+\[
+ F=1+\eps^2/(4R^2)+o(\eps^2).
+\]
+For the sphere $S^d_R$: $\norm{II}^2=d/R^2$, $\norm H^2=d^2/R^2$;
+the correction equals $\eps^2d(2-d)/(4R^2)$.
+It can be positive, zero, or negative.
+
+For the flat Gaussian prior of Section~\ref{sec:gaussian-example}
+at $x=0$ and equal $\tau$ we have $\Delta\pM/\pM=-d/\tau^2$.
+The exact formula $d\tau^2/(\tau^2+\eps^2)$ expands as
+$d-d\eps^2/\tau^2+O(\eps^4)$, in agreement with \eqref{eq:second-lid-notes}.
+This result does not describe the boundary layer: its asymmetry has a different order.
+
+\src{Second-order Gaussian manifold bias; Higher-Order Bias. A derivation via the graph and a check of the derivative of the remainder have been added.}

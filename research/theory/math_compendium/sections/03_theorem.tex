@@ -1,0 +1,400 @@
+\section{The general theorem: from blowing up the data to the dimension}
+\label{sec:theorem}
+
+\subsection{Blow-up of a measure}
+
+Fix a point $x$ and a number $d\ge0$, a candidate for the scaling exponent.
+Assumption A1 below will be stronger than the existence of $d(x)$;
+from it we separately derive $d(x)=d$.
+The map $T_{x,\eps}(u)=(u-x)/\eps$ sends $x$ to zero and
+magnifies distances by a factor $1/\eps$. The image measure $T_\#\mu$ is defined
+as $(T_\#\mu)(A)=\mu(T^{-1}(A))$.
+This is the pushforward of a measure; the definition through preimages of sets:
+\sref{pushforward}. The name blow-up means precisely this magnification
+together with the normalization of the mass, not a new differentiation operation.
+Introduce
+\begin{equation}
+ \nu_{x,\eps}=\eps^{-d}(T_{x,\eps})_\#\mu,\qquad
+ \nu_{x,\eps}(A)=\eps^{-d}\mu(x+\eps A).
+ \label{eq:blowup-notes}
+\end{equation}
+The factor $\eps^{-d}$ compensates the small probability of the local
+neighbourhood. $\nu_{x,\eps}$ is no longer required to be a probability measure.
+It must remain finite on bounded sets.
+
+Local weak (vague) convergence $\nu_{x,\eps}\to\nu_x$ means
+\[
+ \Int{\nu_{x,\eps}}{f}\to\Int{\nu_x}{f}
+ \quad\text{for every continuous }f\text{ with compact support}.
+\]
+Convergence is required for all $\eps\downarrow0$, not only along a
+conveniently chosen sequence.
+The definition of convergence against continuous compactly supported functions:
+\sref{vague}.
+The limit measure is called $d$-homogeneous if
+\begin{equation}
+ \nu_x(aA)=a^d\nu_x(A),\qquad a>0.
+ \label{eq:homogeneity-notes}
+\end{equation}
+A plane with constant density, a half-plane and a cone with
+$d$-dimensional area have this property.
+If a nonzero limit \eqref{eq:blowup-notes} exists along the whole family,
+homogeneity also follows from comparing the scales $\eps$ and $a\eps$.
+
+Since the kernel sees $x-u$, the reflection
+$\check\nu_{x,\eps}(A)=\nu_{x,\eps}(-A)$ is convenient:
+\begin{equation}
+ \Int{\check\nu_{x,\eps}}{f(z)}
+ =\eps^{-d}\Int{\mu}{f((x-u)/\eps)}.
+ \label{eq:reflected-change}
+\end{equation}
+Reflection preserves homogeneity.
+
+\subsection{Three assumptions with exact meaning}
+
+\textbf{A1: local geometry.}
+The measures \eqref{eq:blowup-notes} converge to a nonzero locally finite
+$d$-homogeneous $\nu_x$.
+
+\textbf{Consequence of A1: relation to the definition of dimension.}
+Set $c=\nu_x(B(0,1))$. Local finiteness and nonzeroness of a
+homogeneous measure give $0<c<\infty$, and homogeneity gives
+$\nu_x(B(0,r))=cr^d$. For $d>0$ this function is continuous in $r>0$,
+so the boundary of the unit ball has zero measure.
+For $d=0$ the measure is concentrated at zero: any annular region
+has mass $c-c=0$; the boundary of the unit ball again has zero measure.
+Therefore local weak convergence gives
+\[
+ \eps^{-d}\mu(B(x,\eps))=\nu_{x,\eps}(B(0,1))\longrightarrow c.
+\]
+Consequently $M_x(\eps)=\eps^d(c+o(1))$ and by the computation
+of Section~\ref{sec:pointwise-dimension-definition} $d(x)=d$.
+The converse does not follow from $d(x)=d$ alone;
+a counterexample is given in Section~\ref{sec:oscillation}.
+
+\textbf{A2: tails.}
+Set
+\[
+ W_K(z)=K(z)+\norm zK(z)+\norm{\nabla K(z)}
+                       +\norm z\norm{\nabla K(z)}.
+\]
+We require
+\begin{equation}
+ \lim_{R\to\infty}\sup_{0<\eps<\eps_0}
+ \Int{\check\nu_{x,\eps}}{\mathbf1_{\{\norm z>R\}}W_K(z)}=0,\qquad
+ 0<C_x:=\Int{\check\nu_x}{K}<\infty.
+ \label{eq:UI-notes}
+\end{equation}
+The four summands control, respectively, the mass, the first moment,
+the gradient of the density and the Jacobian of the mean.
+For convergence of second moments the same control of
+$\norm z^2K(z)$ is needed separately.
+
+Why does this allow passing to the limit? Choose a smooth function
+$\chi_R$ equal to one on the ball of radius $R$ and zero outside the ball of radius $2R$.
+The integral of $f\chi_R$ converges by A1; the integral of $f(1-\chi_R)$ is small by A2
+uniformly in $\eps$, if $|f|\le cW_K$.
+First we let $\eps\to0$ at fixed $R$, then $R\to\infty$.
+Thus functions without compact support are also admissible.
+
+For $K\in C_c^1$ the tail vanishes outside one ball.
+For a rapidly decaying kernel it suffices that
+\[
+ |K(z)|+\norm{\nabla K(z)}
+ \le C(1+\norm z)^m e^{-c\norm z^\vartheta},
+ \quad c,\vartheta>0,
+\]
+together with compatible polynomial growth of the magnified measures.
+The check for the ideal Student kernel, which has different tails,
+is given separately in Section~\ref{sec:student-tails}.
+
+\textbf{A3: regularity of the reconstruction.}
+We need finite conditional first moments,
+differentiation in the observation under the integral and, for a flat
+tangent object, admissibility of integration by parts on the plane.
+For the Gaussian covariance formulas second moments are needed.
+These requirements forbid the hidden use of divergent integrals.
+
+\subsection{What the theorem states}
+
+First we state the result for the additive channel. Its content: Full
+recovers the local dimension at small noise; Response
+may retain an additive term, which the theorem specifies explicitly.
+
+\begin{theorem}[Limit of Full and the exactness condition for Response]
+\label{thm:additive-readable}
+Let $Y_\eps=X+\eps Z$, with noise independent of $X$ and having density
+$K\in C^1(\R^D)$. Fix $x\in\supp\mu$ and assume A1--A3.
+Let $\Pi$ be the probability obtained by weighting the reflected
+tangent measure $\check\nu_x$ by the function $K$ and normalizing:
+\[
+ \Pi(A)=\frac{\Int{\check\nu_x}{\mathbf1_A(z)K(z)}}
+                 {\Int{\check\nu_x}{K(z)}},\qquad
+ \mathbf m=\E_\Pi Z,\quad \mathbf g=\E_\Pi\psi_K(Z).
+\]
+Then $d(x)=d$, where $d$ is the exponent in A1, and as $\eps\downarrow0$
+\[
+ \boxed{F(x,\eps)\longrightarrow d(x)},\qquad
+ \boxed{R(x,\eps)\longrightarrow d(x)+\mathbf m^\top\mathbf g}.
+\]
+In particular, Response converges to $d(x)$ if and only if
+$\mathbf m^\top\mathbf g=0$. A more precise matrix result:
+\[
+ Jb_\eps(x)\longrightarrow -\Cov_\Pi(Z,\psi_K(Z)).
+\]
+\end{theorem}
+
+On a flat tangent space the needed orthogonality of the means
+follows from integration by parts. Therefore at a regular point of a
+manifold both quantities give its dimension; for radial noise the
+Jacobian additionally recovers the orthogonal projector onto the
+tangent space. The derivation of these statements is given in
+Section~\ref{sec:geometry}. At a boundary the tangent object is a half-plane,
+and orthogonality of the means is no longer guaranteed.
+
+Next we prove the theorem: first the limit of Full, then the general channel and
+the limit of the Jacobian. The notation A1--A3, Full and Response refers to the
+setting of the working paper; the definitions of the measures and convergences used
+are given above with references.
+
+\subsection{Euler's lemma: where the dimension comes from}
+
+\begin{lemma}[Homogeneity determines the mean slope of the kernel]
+\label{lem:euler-readable}
+Let $\nu$ be a locally finite $d$-homogeneous measure, $K\ge0$,
+$K\in C^1$ and $\Int{\nu}{(K+\norm z\norm{\nabla K})}<\infty$. Then
+\begin{equation}
+ \Int{\nu}{-z^\top\nabla K(z)}=d\Int{\nu}{K(z)}.
+ \label{eq:euler-notes}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Consider $\Lambda(a)=\Int{\nu}{K(az)}$.
+Homogeneity and the substitution $w=az$ give
+$\Lambda(a)=a^{-d}\Lambda(1)$.
+Differentiation on the left at $a=1$ gives
+$\Int{\nu}{z^\top\nabla K(z)}$, on the right $-d\Lambda(1)$.
+For a compactly supported $K$ differentiation is permitted by the local
+finiteness of the measure and boundedness of the derivatives. In the general case
+we apply the equality already proved to $\chi_RK$, where $\chi_R=1$ on $B_R$,
+$\chi_R=0$ outside $B_{2R}$ and $\norm{\nabla\chi_R}\le c/R$.
+The additional term is bounded by
+$2c\Int{\nu}{\mathbf1_{\{\norm z>R\}}K}$ and tends to zero.
+The remaining integrals converge by the stated integrability.
+Moving the minus sign completes the proof.
+\end{proof}
+The lemma uses neither Gaussianity, nor symmetry, nor flatness. Therefore the
+density branch withstands boundaries and cones.
+
+\subsection{First, the proof for the exact additive channel}
+
+From \eqref{eq:reflected-change} follows the exact equality
+\begin{equation}
+ \rho_\eps(x)=\eps^{d-D}\Int{\check\nu_{x,\eps}}{K}.
+ \label{eq:density-blowup-notes}
+\end{equation}
+By A1--A2 the integral tends to $C_x>0$.
+Consequently $\rho_\eps(x)=\eps^{d-D}(C_x+o(1))$.
+\emph{We do not differentiate this $o(1)$.}
+Instead we use the already differentiated original integral:
+\begin{equation}
+ F(x,\eps)=
+ \frac{\Int{\check\nu_{x,\eps}}{-z^\top\nabla K(z)}}
+      {\Int{\check\nu_{x,\eps}}{K(z)}}
+ \longrightarrow\frac{dC_x}{C_x}=d.
+ \label{eq:additive-limit}
+\end{equation}
+The limit of the numerator is justified by A2, and its value by Euler's lemma.
+
+The posterior of the displacement is also a ratio of integrals:
+\[
+ \E[f((x-X)/\eps)\mid Y_\eps=x]
+ =\frac{\Int{\check\nu_{x,\eps}}{f(z)K(z)}}
+        {\Int{\check\nu_{x,\eps}}{K(z)}}.
+\]
+Hence the limit law
+\begin{equation}
+ \Pi_x(A)=C_x^{-1}\Int{\check\nu_x}{\mathbf1_A(z)K(z)}.
+ \label{eq:posterior-limit-notes}
+\end{equation}
+This is the original kernel restricted to the reflected tangent object and
+renormalized. Control of the first and second moments gives convergence of
+the corresponding means, not only of the distribution.
+
+\subsection{Class K: the noise is additive only in the limit}
+
+A general channel is given by a transition density $Q_\eps(r\mid u)$:
+\[
+ \rho_\eps^Q(r)=\Int{\mu}{Q_\eps(r\mid u)},\quad
+ B_\eps^Q(r)=\frac{\Int{\mu}{uQ_\eps(r\mid u)}}{\rho_\eps^Q(r)}.
+\]
+The model may have inhomogeneous noise, other coordinates and another time.
+To carry the proof over, three objects must be controlled,
+not only the density itself. With some $K_x\in C^1$, $K_x\ge0$, define
+\begin{align}
+ e_\eps^{(0)}(z)
+ &=\eps^DQ_\eps(x\mid x-\eps z)-K_x(z),\\
+ e_\eps^{(s)}(z)
+ &=\eps^D(DQ_\eps+\eps\partial_\eps Q_\eps)(x\mid x-\eps z)
+      +z^\top\nabla K_x(z),\\
+ e_\eps^{(r)}(z)
+ &=\eps^{D+1}\nabla_rQ_\eps(r\mid x-\eps z)|_{r=x}-\nabla K_x(z).
+\end{align}
+The term $DQ$ removes the trivial power $\eps^{-D}$ upon
+differentiation. In $\partial_\eps Q_\eps(r\mid u)$ one first
+\emph{fixes $r,u$}; the substitution $u=x-\eps z$ is made afterwards.
+Substituting earlier gives a different derivative.
+
+Class K requires A2 for $K_x$ and
+\begin{equation}
+ \Int{\check\nu_{x,\eps}}{(1+\norm z)
+ \bigl(|e_\eps^{(0)}|+|e_\eps^{(s)}|+\norm{e_\eps^{(r)}}\bigr)
+ }\longrightarrow0.
+ \label{eq:K-error}
+\end{equation}
+In addition, near every $\eps_0>0$ the derivative
+$|\partial_\eps Q_\eps(x\mid u)|$ must have a $\mu$-integrable
+majorant. This permits differentiating $\rho_\eps^Q$ under the integral.
+For the additive channel all three errors are exactly zero.
+The conditions \eqref{eq:K-error} are conditions on the channel model;
+ordinary weak convergence of its densities does not replace them.
+
+\subsection{The theorem for a general channel and its proof}
+
+\begin{theorem}[The same limit under asymptotically additive noise]
+\label{thm:general-readable}
+Let A1--A3 hold at a fixed point $x$, and let the channel $Q_\eps$
+satisfy the conditions of class K, including~\eqref{eq:K-error} and the
+condition of differentiation under the integral. Denote
+\[
+ F_Q(x,\eps)=D+\partial_{\log\eps}\log\rho_\eps^Q(x),\qquad
+ R_Q(x,\eps)=\tr JB_\eps^Q(x).
+\]
+Then $F_Q(x,\eps)\to d(x)$.
+The limits of $R_Q$ and $JB_\eps^Q$ coincide with the formulas of
+Theorem~\ref{thm:additive-readable} if in the definition of $\Pi$ one replaces
+$K$ by the local kernel $K_x$.
+\end{theorem}
+
+This extension requires closeness of the densities \emph{together with the needed
+derivatives}. This is why class K specifies three errors separately.
+
+\begin{proof}
+
+Introduce four finite integrals
+\begin{align}
+ C_\eps&=\Int{\check\nu_{x,\eps}}{(K_x+e_\eps^{(0)})},&
+ M_\eps&=\Int{\check\nu_{x,\eps}}{z(K_x+e_\eps^{(0)})},\\
+ G_\eps&=\Int{\check\nu_{x,\eps}}{(\nabla K_x+e_\eps^{(r)})},&
+ H_\eps&=\Int{\check\nu_{x,\eps}}{z(\nabla K_x+e_\eps^{(r)})^\top}.
+\end{align}
+Condition \eqref{eq:K-error} removes the errors, A1--A2 give the limits of the integrals.
+Denote
+$C=\Int{\check\nu_x}{K_x}$,
+$\mathbf m=C^{-1}\Int{\check\nu_x}{zK_x}$,
+$\mathbf g=C^{-1}\Int{\check\nu_x}{\nabla K_x}$.
+The bold $\mathbf m,\mathbf g\in\R^D$ denote two mean vectors.
+
+\textbf{Step 1. Density and scale.}
+The change of measure gives
+\[
+ \rho_\eps^Q(x)=\eps^{d-D}C_\eps,\qquad
+ D+\partial_{\log\eps}\log\rho_\eps^Q(x)
+ =\frac{\Int{\check\nu_{x,\eps}}{(-z^\top\nabla K_x+e_\eps^{(s)})}}
+ {C_\eps}.
+\]
+The numerator tends to $dC$, the denominator to $C>0$.
+Thus $F_Q(x,\eps)\to d$.
+
+\textbf{Step 2. Posterior and score.}
+For a test function $f$ the conditional mean is
+$C_\eps^{-1}\Int{\check\nu_{x,\eps}}{f(K_x+e_\eps^{(0)})}$.
+Hence the limit of the posterior is given by
+$\Pi_x(A)=C^{-1}\Int{\check\nu_x}{\mathbf1_AK_x}$,
+and exactly at every $\eps$:
+\begin{equation}
+ B_\eps^Q(x)-x=-\eps M_\eps/C_\eps,\qquad
+ \nabla\log\rho_\eps^Q(x)=G_\eps/(\eps C_\eps).
+ \label{eq:general-first}
+\end{equation}
+The first formula is the mean displacement, the second the derivative of the density.
+
+\textbf{Step 3. Jacobian.}
+Differentiating the numerator of the posterior we get
+$\eps^{d-D-1}(xG_\eps^\top-\eps H_\eps)$.
+The derivative of the denominator equals $\eps^{d-D-1}G_\eps$.
+In the quotient rule the terms with $x$ cancel:
+\begin{equation}
+ JB_\eps^Q(x)
+ =-\frac{H_\eps}{C_\eps}+\frac{M_\eps G_\eps^\top}{C_\eps^2}
+ \longrightarrow
+ A_x=-\Cov_{\Pi_x}(Z,\psi_{K_x}(Z)).
+ \label{eq:master-jacobian}
+\end{equation}
+Now the trace and Euler's lemma:
+\begin{equation}
+ \tr A_x=-\E_{\Pi_x}[Z^\top\psi_{K_x}(Z)]+\mathbf m^\top\mathbf g
+ =d+\mathbf m^\top\mathbf g.
+ \label{eq:master-trace}
+\end{equation}
+Consequently $\tr A_x-\mathbf m^\top\mathbf g=d$.
+From \eqref{eq:general-first} the limit of the displacement multiplied by the score
+equals \emph{$-\mathbf m^\top\mathbf g$}. This sign is easy to lose.
+The exact finite-scale decomposition \eqref{eq:decomposition-notes}
+is proved for the additive channel; for an arbitrary class K
+only its limiting counterpart is guaranteed here.
+
+\end{proof}
+\key{The general theorem gives three results: the density has power $d-D$;
+its logarithmic slope gives $d$; the Jacobian of the reconstruction has the limit
+$-\Cov(Z,\psi_K(Z))$. Its trace equals $d$ only when $\mathbf m^\top\mathbf g=0$.
+This is an additional condition, not an automatic consequence of the dimension.}
+
+\subsection{Why a single numerical dimension is not enough}
+\label{sec:oscillation}
+
+Take in one dimension a symmetric probability near zero with
+radial mass
+\[
+ M(r)=r^d[c_0+c_1\sin(\omega\log(1/r))],\quad 0<r<r_0,\quad d,\omega>0.
+\]
+For the mass to actually increase it suffices to choose
+$0<c_1<dc_0/\sqrt{d^2+\omega^2}$, since
+\[
+ M'(r)=r^{d-1}
+ [dc_0+c_1d\sin(\omega\log(1/r))-c_1\omega\cos(\omega\log(1/r))]>0.
+\]
+For sufficiently small $r_0$ the mass outside the interval can be completed to one.
+The ratio of logarithms in \eqref{eq:local-dimension} tends to $d$,
+but the magnified measures keep the oscillation of the phase $\omega\log(1/\eps)$.
+The Gaussian convolution at zero has the form
+\[
+ \rho_\eps(0)=\eps^{d-1}
+ [A+B_\omega\sin(\omega\log(1/\eps))
+   +C_\omega\cos(\omega\log(1/\eps))+o(1)].
+\]
+This is obtained by substituting $r=\eps z$ in the integral against $M'(r)$.
+For a sufficiently small fixed $\omega>0$ the amplitude is nonzero.
+Indeed, the coefficient $B_\omega$ is proportional to
+\[
+ c_1\int_0^\infty z^{d-1}e^{-z^2/2}
+ [d\cos(\omega\log z)-\omega\sin(\omega\log z)]\dd z.
+\]
+As $\omega\to0$ this integral tends to the strictly positive
+$c_1d\int_0^\infty z^{d-1}e^{-z^2/2}\dd z$ by dominated convergence.
+Hence for a small nonzero frequency the oscillation persists.
+Its derivative can be obtained from the exact kernel integral;
+the distant tail is exponentially small together with the scale derivative.
+Therefore the slope of the density oscillates. The numerical dimension exists,
+while the limit of the estimator does not.
+
+The uniqueness of the tangent object can be weakened: it suffices to have compactness of the
+family of blow-ups, homogeneity of every nonzero subsequential limit,
+common control of the tails and a positive lower bound on the denominators.
+Then along any convergent subsequence the ratio
+\eqref{eq:additive-limit} tends to the same $d$.
+If the whole family did not converge to $d$, there would exist a sequence
+staying at a positive distance from $d$; its convergent
+subsequence would give a contradiction.
+
+\src{Master theorem; appendices Assumptions, Homogeneous Euler identity, additive proof, master proof. All three errors of the normal form, the conditions A1--A3 and the proof of the limits are included.}

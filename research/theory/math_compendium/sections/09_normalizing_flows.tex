@@ -1,0 +1,267 @@
+\section{Normalizing flows: likelihood, transport and calibrated contraction}
+\label{sec:nf}
+
+\subsection{Why a single regular flow has full dimension}
+
+A normalizing flow is an invertible transformation of a base random
+variable with a computable density; definition and the change-of-variables
+formula: \sref{nf}.
+
+Let $Z$ have an ordinary density $\pi$ in $\R^D$,
+and let $g:\R^D\to\R^D$ be a smooth invertible
+transformation with inverse $f=g^{-1}$.
+Conservation of mass gives
+\begin{equation}
+ p(x)=\pi(f(x))|\det Df(x)|
+     =\frac{\pi(g^{-1}(x))}{|\det Dg(g^{-1}(x))|}.
+ \label{eq:nf-density}
+\end{equation}
+If $\pi$ is positive and continuous and the determinant is nonzero,
+$p$ is also positive and continuous. Therefore
+\[
+ \int_{B(x,r)}p(y)\dd y=p(x)\omega_Dr^D+o(r^D),
+\]
+where $\omega_D$ is the volume of the unit ball.
+By the definition \eqref{eq:local-dimension} the LID of such a density equals $D$.
+Strong concentration near a manifold at nonzero thickness does not change this.
+
+For a continuous normalizing flow (CNF; \sref{cnf})
+$\dot g_t(z)=v_t(g_t(z))$, $g_0(z)=z$.
+Differentiating in $z$, we get the variational equation
+$\partial_t Dg_t=Jv_t(g_t)Dg_t$.
+For any vector $h$, $q_t=Dg_t h$ satisfies
+$|\partial_t\norm{q_t}|\le\|Jv_t\|_\infty\norm{q_t}$.
+Integrating the inequality for $\log\norm{q_t}$ gives
+\[
+ e^{-L_t}\norm h\le\norm{Dg_th}\le e^{L_t}\norm h,\qquad
+ L_t=\int_0^t\|Jv_s\|_\infty\dd s.
+\]
+The singular values of a matrix are the nonnegative square roots of the
+eigenvalues of $A^\top A$ (\sref{svd}).
+If $L_T<\infty$, all singular values are bounded away from zero:
+the map is locally bi-Lipschitz (it and its inverse are Lipschitz)
+and does not collapse a positive volume
+into a manifold of smaller dimension.
+Exact contraction requires a singular or infinite endpoint.
+
+\subsection{A family of densities and the rate of change of scale}
+
+Now let $g_\eps$ depend on a known scale $\eps$,
+$p_\eps=(g_\eps)_\#\pi$.
+Put $a=\log\eps$ and define the fields
+\begin{equation}
+ u_\eps(y)=\partial_ag_\eps(g_\eps^{-1}(y)),\qquad
+ s_\eps(y)=\nabla\log p_\eps(y).
+ \label{eq:nf-scale-velocity-notes}
+\end{equation}
+This is the velocity of points under a change of the \emph{scale}; it need not coincide
+with the velocity network under another choice of clock.
+For a test function $\phi$:
+\begin{align}
+ \partial_a\int\phi(y)p_\eps(y)\dd y
+ &=\partial_a\int\phi(g_\eps(z))\pi(z)\dd z\notag\\
+ &=\int\nabla\phi(y)^\top u_\eps(y)p_\eps(y)\dd y\notag\\
+ &=-\int\phi(y)\diver(p_\eps u_\eps)(y)\dd y.
+\end{align}
+Consequently, in the weak sense, and with sufficient smoothness in the ordinary sense,
+\[
+ \partial_ap_\eps+\diver(p_\eps u_\eps)=0.
+\]
+Division by the positive $p_\eps$ gives
+\begin{equation}
+ \boxed{F(x,\eps)
+ =D+\partial_a\log p_\eps(x)
+ =D-\diver u_\eps(x)-u_\eps(x)^\top s_\eps(x).}
+ \label{eq:nf-fixed-notes}
+\end{equation}
+If $p_\eps=K_\eps*\mu$ or another calibrated family of class K,
+the limiting value is $d$ under the hypotheses of the general theorem.
+This is a likelihood interface; it does not require interpreting the raw Jacobian
+as a tangent space.
+
+\subsection{A fixed query and a moving particle}
+
+For a fixed latent $z$ the point $x_\eps=g_\eps(z)$ moves.
+The total derivative differs from the partial one:
+\[
+ \frac{\dd}{\dd a}\log p_\eps(x_\eps)
+ =\partial_a\log p_\eps(x_\eps)+u_\eps(x_\eps)^\top s_\eps(x_\eps)
+ =-\diver u_\eps(x_\eps).
+\]
+From \eqref{eq:nf-density}, at fixed $z$,
+\begin{equation}
+ D+\frac{\dd}{\dd a}\log p_\eps(g_\eps(z))
+ =D-\partial_a\log|\det Dg_\eps(z)|
+ =D-\diver u_\eps(g_\eps(z)).
+ \label{eq:nf-material-notes}
+\end{equation}
+The last equality also follows from Jacobi's formula:
+\[
+ \partial_a\log|\det J_\eps|
+ =\tr((\partial_aJ_\eps)J_\eps^{-1}),\qquad
+ Ju_\eps(g_\eps(z))=(\partial_aDg_\eps(z))Dg_\eps(z)^{-1}.
+\]
+Jacobi's formula follows from
+$\det(J+\delta J')=\det J\,\det(I+\delta J^{-1}J')$
+and $\det(I+\delta A)=1+\delta\tr A+o(\delta)$.
+One needs admissibility of interchanging the mixed derivatives in $a,z$.
+
+The statistic \eqref{eq:nf-material-notes} is not equal to
+\eqref{eq:nf-fixed-notes} at a general query:
+in the first we follow the particle, in the second we hold $x$ fixed.
+A statement about dimension at a fixed point cannot be transferred
+between them without additional conditions.
+
+\subsection{An exact readout through the encoder}
+
+With $f_\eps=g_\eps^{-1}$ and a fixed base $\pi$:
+\[
+ \log p_\eps(x)=\log\pi(f_\eps(x))+\log|\det D_xf_\eps(x)|.
+\]
+Differentiate at fixed $x$:
+\begin{equation}
+ \boxed{F
+ =D+\nabla\log\pi(f_\eps(x))^\top\partial_af_\eps(x)
+ +\tr[(D_xf_\eps(x))^{-1}D_x\partial_af_\eps(x)].}
+ \label{eq:nf-encoder-notes}
+\end{equation}
+This is the full gradient through the encoder, the base log density, and the log determinant.
+One cannot keep only the determinant if $f_\eps(x)$ changes.
+In a single scale-conditioned NF it suffices to apply autograd in
+$a=\log\eps$ to the entire computed $\log p_\eps(x)$.
+If a preliminary scaling of the input is used,
+its log determinant and scale dependence must also enter the density.
+
+\subsection{Non-uniqueness of transport: gauge}
+
+Different flows can generate the same family $p_\eps$.
+If a field $w_\eps$ satisfies
+$\diver(p_\eps w_\eps)=0$, then $u_\eps+w_\eps$ solves
+the same continuity equation.
+Moreover
+\[
+ \diver w_\eps+w_\eps^\top s_\eps=0,
+\]
+so the combination $\diver u+u^\top s$ is preserved, while
+$\diver u$ separately is in general not.
+In the paper this non-uniqueness of representation is called a gauge; the mathematical condition is here fully specified by the equality $\diver(p_\eps w)=0$.
+
+At the level of latent coordinates one may replace $g_\eps$ by
+$g_\eps\circ H_\eps$, where $H_\eps$ preserves the base measure $\pi$.
+The marginals will be the same, but the trajectories and the spectra of the Jacobians may change.
+Such $H_\eps$ exist: in dimension at least two take
+a smooth compactly supported $\psi$ and an antisymmetric matrix $J$.
+For $w=\pi^{-1}J\nabla\psi$ we have
+$\diver(\pi w)=\tr(J\nabla^2\psi)=0$.
+The flow of such a field preserves $\pi$.
+
+Under an $\eps$-independent change of the observed coordinates $y=h(x)$
+the two additional terms also cancel:
+\begin{align}
+ \diver_y(Dh\,u)&=\diver_xu+u^\top\nabla_x\log|\det Dh|,\\
+ (Dh\,u)^\top s_y&=u^\top s_x-u^\top\nabla_x\log|\det Dh|.
+\end{align}
+Consequently, the fixed density readout is invariant under a fixed
+smooth change of coordinates. Raw singular values depend on the metric.
+
+\subsection{When transport itself gives a projector}
+
+Now conditions stronger than for the likelihood interface are introduced.
+Let $g_\eps(z_0)=x$ for all $\eps$ and on a \emph{fixed}
+neighbourhood $U$ let the maps converge in $C^1$ to $g_0$ of constant rank $d$.
+Its image is locally an embedded manifold, and the limiting measure
+on it has a positive continuous $d$-dimensional density.
+Under these conditions the rank of the limiting map, the dimension of its image,
+and the local dimension of the limiting distribution all equal $d$.
+
+Assume that for a fixed orthogonal $Q=[Q_T,Q_N]$
+\begin{equation}
+ Dg_\eps(z_0)Q=[G_\eps,\eps A_\eps],\quad
+ G_\eps\to G,\quad A_\eps\to A,\quad
+ \partial_aG_\eps,\partial_aA_\eps\to0,
+ \label{eq:nf-normal-form-notes}
+\end{equation}
+where $[G,A]$ is invertible and $G$ has $d$ columns.
+This is a calibration: the tangent directions keep nonzero size,
+while the transverse ones contract \emph{linearly in the physical $\eps$}.
+
+Direct computation:
+\begin{align}
+ Ju_\eps(x)
+ &=[\partial_aG_\eps,\eps(A_\eps+\partial_aA_\eps)]
+       [G_\eps,\eps A_\eps]^{-1}\notag\\
+ &=[\partial_aG_\eps,A_\eps+\partial_aA_\eps]
+       [G_\eps,A_\eps]^{-1}\notag\\
+ &\longrightarrow [0,A][G,A]^{-1}
+ =B\diag(0_d,I_{D-d})B^{-1},\quad B=[G,A].
+\end{align}
+The middle line shows why small $\eps$ does not amplify
+errors in an uncontrolled way: the scales of the columns cancel exactly.
+The limit is an oblique projector of rank $D-d$ onto the contracting directions.
+Consequently,
+\begin{equation}
+ \boxed{D-\diver u_\eps(x)\to d},\qquad
+ I-Ju_\eps(x)\to P.
+ \label{eq:nf-projector-notes}
+\end{equation}
+It is orthogonal only if $\operatorname{span}A=T^\perp$.
+With $\eps=\eps(t)$ and $v_t=\kappa_tu_{\eps(t)}$ we obtain
+\[
+ \boxed{D-\diver v_t(x)/\kappa_t\to d}.
+\]
+For $\eps=T-t$ this is $D+(T-t)\diver v_t$,
+for $\eps=\sqrt{T-t}$ it is $D+2(T-t)\diver v_t$.
+The fixed-point condition also gives $u_\eps(x)=0$, so the
+fixed and material formulas agree there.
+
+\subsection{A spectral variant without a priori known dimension}
+
+If $J_\eps=Dg_\eps(z_0)$ has exactly $d$ singular values bounded away
+from zero, their left subspaces converge to $T$, and the others are $O(\eps)$,
+take $\eta_\eps\to0$ with $\eps/\eta_\eps\to0$.
+For example, $\eta_\eps=\sqrt\eps$ in dimensionless coordinates.
+Define
+\begin{equation}
+ R_{\eps,\eta}
+ =J_\eps J_\eps^\top(J_\eps J_\eps^\top+\eta_\eps^2I)^{-1}.
+ \label{eq:nf-soft-notes}
+\end{equation}
+With the SVD $J=U\diag(s_i)V^\top$ the matrix has eigenvalues
+$s_i^2/(s_i^2+\eta^2)$.
+For non-contracting directions they tend to one,
+for $s_i=O(\eps)$ they tend to zero.
+Consequently, $R_{\eps,\eta}\to P_T$ and $\tr R_{\eps,\eta}\to d$.
+The exact rank of $J_\eps$ for each $\eps>0$ is still $D$;
+what is needed is precisely a threshold separating the scales.
+
+\subsection{Three counterexamples and the support boundary}
+
+For $g_\eps=\diag(1,\eps^2)$ in $\R^2$ the endpoint is a line.
+But $2-\partial_{\log\eps}\log|\det Dg_\eps|=2-2=0$.
+The correct transverse width $\delta=\eps^2$ restores the answer $1$.
+
+In $\R^3$ the families $\diag(1,1,\eps^2)$ and $\diag(1,\eps,\eps)$
+have the same determinant $\eps^2$, but limiting ranks $2$ and $1$.
+The determinant exponent alone is not enough without a common rate of
+transverse contraction or a spectral separation.
+
+\addendum{To see the necessity of a fixed neighbourhood,
+take in one dimension
+$g_\eps(z)=z-(1-\eps)\eps\tanh(z/\eps)$, $0<\eps<1$.
+Its derivative is strictly positive and $g_\eps'(0)=\eps$,
+but $g_\eps\to{\rm id}$ uniformly, so the limiting law remains
+one-dimensional. At one point $p_\eps(0)=\pi(0)/\eps$ and
+$1+\partial_{\log\eps}\log p_\eps(0)=0$.
+Such a family is not a correctly calibrated smoothing
+of the limiting law and does not converge in $C^1$ on a neighbourhood.
+A local pinching of the Jacobian at one point does not prove collapse of the measure.}
+
+By the constant rank theorem the image of an open latent neighbourhood
+under a regular rank-$d$ map locally has no boundary.
+A half-line must arise from the boundary of the latent space,
+from infinity, or from a critical map such as $z\mapsto z^2$.
+Therefore the projector theorem for NF is a statement about a regular interior
+stretch. The likelihood interface through class K has a broader
+domain, including admissible cones and boundaries.
+
+\src{Fixed-flow and finite-time obstructions; Gauge-invariant likelihood interface; Calibrated singular-flow projector; all proofs and spectral formulas of the Appendix Normalizing-Flow Identities.}

@@ -1,0 +1,1712 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=19mm,top=18mm,bottom=18mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,xcolor,fancyhdr,lastpage,hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\definecolor{ink}{HTML}{233B4D}
+\definecolor{teal}{HTML}{197D85}
+\definecolor{muted}{HTML}{596875}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=teal,urlcolor=teal,
+ pdftitle={Response and correction: what we understand and what we do not yet understand}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{muted}Response / correction: consolidated report}
+\rhead{\small\color{muted}9 September 2026}
+\cfoot{\small\color{muted}\thepage\ / \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\emergencystretch=2em
+\newcommand{\E}{\mathbb E}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\mae}{\operatorname{MAE}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcounter{topic}
+\newcommand{\heading}[2]{\stepcounter{topic}\pdfbookmark[0]{#1}{topic-\arabic{topic}}
+ {\Large\bfseries\color{ink}#1}\par{\small\color{muted}#2}\par\medskip}
+\newcommand{\lead}[1]{\par\smallskip{\bfseries\color{ink}#1}\par}
+\newcommand{\takeaway}[1]{\par\smallskip\noindent\colorbox{teal!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\smallskip}
+% Source line: external URL (linked) or a repo-relative note path (plain text, not linked).
+\newcommand{\evidence}[2]{\par{\footnotesize\color{muted}Source: \href{#1}{#2}.}\par}
+\newcommand{\evidencelocal}[2]{\par{\footnotesize\color{muted}Source: \texttt{\detokenize{#1}}\ (#2).}\par}
+\newcommand{\old}[2]{\evidencelocal{notes/response_full_20260907/#1}{#2}}
+
+\begin{document}
+\heading{What we understand about response and correction}{A single report on the discussions and completed studies; state as of 9 September 2026}
+
+The original question was a simple one: why does adding the correction sometimes
+improve the dimension estimate and sometimes spoil it? Behind it stood a more
+useful question: can this difference tell us what exactly the generative model
+failed to learn, and can that be repaired without knowing the true dimension?
+
+We now have several verified answers, but no single universal repair. The reason
+is not that we have not yet found the right coefficient in front of the
+correction. The single observation ``Full is worse than Response'' hides
+different problems.
+
+\lead{The main distinction around which the report is built}
+Response measures the spread of the possible clean points around their
+\emph{conditional mean}. Full measures the mean squared distance of the same
+points to the \emph{input query}. Correction moves the reference center from one
+place to the other. This is an exact identity for a correct Gaussian posterior,
+but it is not a promise that Full is closer to the true LID at every finite scale.
+
+This gives three different cases. The correction may be learned incorrectly. It
+may be nearly correct but added to a response that is already wrong. Finally,
+even two exact summands may give a bad estimate of the local dimension: for
+example, the chosen scale mixes neighbouring turns of Spiral.
+We observed all three cases on specific saved models and geometries.
+
+\lead{What we established beyond this decomposition}
+Changes of the predictions during training give a separate positive contribution
+to the mean correction. Paired experiments isolated the contribution of random
+batches and of the finite optimizer step. Some noise-head models have a different
+problem: the normal derivatives are learned more accurately at typical noisy
+inputs than on clean data. A targeted change of the distribution of training
+inputs reduced precisely this defect.
+
+Some modifications of the finished function genuinely improved LID: calibrating
+the length of the denoising step, a second pass, and fitting its strength.
+But an improved recovery of the clean point did not guarantee an improved LID,
+and a smaller LID error did not always mean a more accurate Jacobian.
+The first regularization tested on Exp and Spiral gave no benefit.
+
+\lead{How to read this and what counts as a result here}
+First the operations are defined and the exact geometric cases are explained.
+Then come the errors of trained networks and the experiments that distinguish
+their causes. After that come the repairs, their practical result, and the
+negative checks. At the end are additional formulas, the complete selected
+Response results, and a map of the sources.
+The main story can be read without the appendices.
+
+``Exactly'' below means a mathematical identity under the stated conditions.
+``Measured'' means the result of a saved experiment with the stated points,
+scales and model state. A possible explanation does not become a fact because
+it looks plausible.
+All experimental data were obtained earlier; on 9 September they were
+re-verified and synthesized, with no new training and no changes to the paper.
+
+\clearpage
+\heading{1. What we feed the model and which numbers we obtain}{Unified notation in place of the differing conventions of the old reports}
+
+$X\in\RR^D$ is a random clean data vector; $D$ is its number of coordinates.
+$d$ is the true local dimension at the point under consideration.
+We add independent noise $Z\sim\mathcal N(0,I_D)$:
+\begin{equation}
+ Y_\lambda=X+\lambda Z,\qquad
+ b_\lambda(y)=\E[X\mid Y_\lambda=y].
+ \label{eq:channel}
+\end{equation}
+$Y_\lambda$ is the random noisy observation, $y$ is a possible concrete value of
+it. The posterior is the distribution of possible clean $X$ after observing $y$.
+$b_\lambda(y)$ is the \emph{mean of this distribution}, a single vector. In the
+old experimental report the exact function was called $b^*$; here, as in the
+formula note, it is written without the star.
+
+We denote the trained prediction by $\widehat b_\lambda(y)$.
+This is the function of the whole model with the appropriate adapter, not
+necessarily the raw network output.
+It should approximate $b_\lambda$, but it need not satisfy all of its identities.
+
+\lead{LID is computed at the clean query, not at a new noisy sample}
+Fix a clean point $x$ and a scale $\lambda$. We compute
+\begin{align}
+ \widehat R_\lambda(x)&=\tr J\widehat b_\lambda(x),
+ & [J\widehat b]_{ij}&=\frac{\partial\widehat b_i(y)}{\partial y_j}\bigg|_{y=x},
+ \label{eq:R}\\
+ \widehat C_\lambda(x)&=\frac{\norm{\widehat b_\lambda(x)-x}^2}{\lambda^2},
+ &\widehat F_\lambda(x)&=\widehat R_\lambda(x)+\widehat C_\lambda(x).
+ \label{eq:CF}
+\end{align}
+The trace $\tr$ is the sum of the diagonal entries of a matrix. When
+differentiating we vary the input coordinates and hold $\lambda$ fixed.
+For the exact $b$ the same definitions give $R,C,F$ without hats.
+
+For a single such value one \textbf{does not need to sample many noisy
+inputs}. The averaging over possible $X$ is already represented by the function
+$b$; the network was trained to approximate it. In our main $D=30$ diagnostics the
+full Jacobian trace was used. Hutchinson, where it is applied, averages random
+\emph{directions for computing the trace}, and does not replace the query $x$ by
+$x+\lambda Z$. Training noise, noise for checking recovery, and trace probes are
+different things.
+
+\lead{How to read the errors in the tables}
+For $N$ given clean queries and one estimate $T$:
+\begin{equation}
+ \mae_d(T)=\frac1N\sum_{i=1}^N|T(x_i)-d|.
+ \label{eq:mae}
+\end{equation}
+This is the mean absolute deviation from the true dimension; smaller is better.
+It is not equal to $|\overline T-d|$. Separately we write
+$\mae(\widehat R,R)=N^{-1}\sum_i|\widehat R(x_i)-R(x_i)|$:
+this is the error relative to the \emph{exact response at the same scale}, not a
+LID error.
+The averages $\overline R,\overline C$ are the values themselves, not errors.
+
+\takeaway{Substituting $y=x$ means evaluating the function at this point.
+It does not mean that the conditional noise is zero, that $Z=x$, or that $b_\lambda(x)=x$.}
+
+\clearpage
+\heading{2. Why response resembles dimension at all}{The relation between the derivative and the spread of possible clean points}
+
+If the observation $y$ is changed slightly, the relative probabilities of the
+possible clean points change. For independent Gaussian noise, differentiating
+their normalized weights gives the exact equality
+\begin{equation}
+ Jb_\lambda(y)=\frac{\Cov(X\mid Y_\lambda=y)}{\lambda^2},\qquad
+ R_\lambda(y)=\frac{\E[\norm{X-b_\lambda(y)}^2\mid Y_\lambda=y]}{\lambda^2}.
+ \label{eq:covariance}
+\end{equation}
+The second formula is not a new heuristic: the trace of the covariance equals the
+sum of the coordinate variances, and this equals the mean squared distance to the
+mean. What is summed are the \emph{variances}, that is, squares of standard
+deviations, not squares of variances. Independence of the coordinates is not
+needed for this.
+
+One can look at a single direction at a time. Let $v$ be a unit vector.
+The number $v^\top Jb\,v$ shows how much the projection of the answer onto $v$
+changes under a small change of the input in the direction $v$. It equals the
+conditional variance of the projection of $X$ onto $v$, divided by $\lambda^2$.
+Response adds up these quantities over an orthonormal basis.
+The result does not depend on a rotation of the coordinate system.
+
+\lead{On a flat uniform piece one obtains a projector}
+For illustration, write a flat support as $X=(U,0)$ and the input as $y=(v,h)$.
+The weights of the possible $U$ are proportional to
+\[
+ q(U)\exp\!\left(-\frac{\norm{U-v}^2+\norm h^2}{2\lambda^2}\right).
+\]
+The factor with $h$ is the same for all $U$ and cancels.
+Therefore a change of the input across the plane does not change the \emph{whole
+posterior}, not only its mean. It does not become ``sharper''; what becomes less
+probable is the observation itself.
+
+If the density $q$ is nearly constant in the relevant neighbourhood and the edges
+are far away, the conditional distribution along the plane is approximately
+Gaussian, centered at $v$ and with variance $\lambda^2$ in each of the $d$
+directions.
+Then $b(v,h)\approx(v,0)$: tangential changes of the input are preserved,
+normal ones are suppressed. The Jacobian is close to a projector with $d$ ones
+and the remaining zeros, hence $R\approx d$.
+
+\lead{Why this is not just counting rank}
+At a finite scale the eigenvalues of $Jb$ can be fractional,
+and for an arbitrary posterior even greater than one.
+For example, for a Gaussian direction with data variance $\tau^2$
+its contribution equals $\tau^2/(\tau^2+\lambda^2)$.
+A direction that is small relative to the noise gives almost zero, although it
+formally exists.
+Several nearby branches, on the contrary, can increase the conditional spread.
+
+\takeaway{A good response requires more than a small denoising loss.
+The model must change its answer correctly under small changes of the input,
+specifically near the query and at a scale that resolves the relevant geometry.}
+\evidencelocal{paper/eng/main.tex}{English paper, \texttt{eq:cov-jb}}
+
+\clearpage
+\heading{3. What the correction adds to the response}{A shift of the center of the second moment, not an automatic LID repair}
+
+Denote $m=b_\lambda(x)$. The possible clean $X$ have some spread around $m$, but
+the original query is at $x$. The decomposition of the squared distance and the
+definition of the mean give
+\begin{equation}
+ \E[\norm{X-x}^2\mid Y=x]
+ =\E[\norm{X-m}^2\mid Y=x]+\norm{m-x}^2.
+ \label{eq:center}
+\end{equation}
+The cross term vanishes \emph{after conditional averaging}, because
+$\E[X-m\mid Y=x]=0$. This is not a statement about a right angle for every $X$.
+After dividing by $\lambda^2$ we obtain $F=R+C$.
+
+\textbf{Response} measures the spread around the conditional mean.
+\textbf{Correction} measures the squared distance from this mean to the query.
+\textbf{Full} measures the mean squared distance of the possible clean points to the query.
+For a correct posterior all three numbers are nonnegative.
+For a network the correction is nonnegative, but its response can be negative.
+
+\lead{When the correction matters}
+If $\norm{m-x}=\lambda$, then $C=1$: a whole unit is added to the estimate.
+If the distance is $0.1\lambda$, then $C=0.01$.
+Even a small addition matters, however, if the response has already almost hit $d$.
+The size of $C$ must be compared not only with $R$ but also with the deviation of
+$R$ from $d$.
+A broad distribution symmetric about $x$ can have $C=0$.
+The mere presence of several branches does not guarantee a nonzero mean shift either.
+
+\lead{At an edge the correction may be necessary even in the limit}
+Take a uniform segment, a query at its left endpoint, and noise much smaller than
+the length of the segment. The possible clean points lie only to the right.
+The conditional mean is displaced from the endpoint by about $\lambda\sqrt{2/\pi}$.
+Therefore as the scale decreases
+\begin{equation}
+ R\longrightarrow1-\frac2\pi\approx0.3634,\quad
+ C\longrightarrow\frac2\pi\approx0.6366,\quad F\longrightarrow1.
+ \label{eq:boundary}
+\end{equation}
+Response loses part of the second moment when it moves the center into the middle
+of the one-sided posterior. The correction returns this part.
+At a smooth edge of a $d$-dimensional surface, analogously, $R\to d-2/\pi$.
+This is a limiting statement at the edge, not an exact recovery in the whole
+layer next to it.
+
+\lead{When Full is closer to $d$: arithmetic, not a mechanism}
+For $C>0$ at a single point
+\begin{equation}
+ |R+C-d|<|R-d|\quad\Longleftrightarrow\quad R<d-C/2.
+ \label{eq:win}
+\end{equation}
+A positive addition will not repair an already overestimated response.
+For an underestimated response it helps only if it does not overshoot $d$ too
+much. This condition requires knowing $d$, so by itself it is not a way to
+choose the readout without labels.
+
+\clearpage
+\heading{4. Why a uniform density is not enough}{Sphere and cylinder: the same dimension, a different role of the correction}
+
+Uniform means uniformity of probability mass with respect to a chosen measure.
+Even for uniformity \emph{with respect to surface area} the posterior mean need
+not lie on the surface itself. The mean of several points of a sphere lies inside
+it. This is a correct geometric displacement, not a network error.
+
+But the presence of curvature does not imply that Full is better. Two questions
+are needed: where the mean went, and what happened at the same time to the
+centered spread. For the sphere and the cylinder they have different answers.
+
+\lead{A control that distinguishes these answers}
+Compare the surface of an ordinary sphere and the lateral surface of a circular
+cylinder, both with $d=2$, radius $a$ and constant density with respect to area.
+For the cylinder we consider a region far from the end caps.
+Introduce, only for this table, $s=\lambda/a\ll1$.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Geometry & Exact $R$ & Exact $C$ & Exact $F$\\
+\midrule
+Sphere & $2-s^2+O(s^4)$ & $s^2+O(s^4)$ & $2+O(s^4)$\\
+Cylinder & $2+O(s^4)$ & $s^2/4+O(s^4)$ & $2+s^2/4+O(s^4)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+On the sphere the decrease of the response and the addition of the correction
+cancel each other at the first nonzero order. For the cylinder the response has
+no error of order $s^2$, while the correction creates such an error.
+
+\textbf{The geometric difference:} the sphere bends in both tangent directions,
+the cylinder only in the circular one. Along the axis of the cylinder one still
+obtains the ordinary flat contribution $1$; the circular contribution is already
+close to $1$, and the displacement of the mean into the interior of the cross
+section gives an extra positive addition.
+The mathematical decomposition through the two kinds of curvature is given in appendix A.
+
+\lead{What the density changes}
+If clean points occur more frequently on one side of $x$, the posterior mean
+shifts to that side along the surface. For a smooth positive density $q$ and
+resolved local geometry
+\begin{equation}
+ b_\lambda(x)-x
+ =\lambda^2\left(\nabla_{\mathcal M}\log q(x)+\frac12H(x)\right)+o(\lambda^2).
+ \label{eq:mean-shift}
+\end{equation}
+The first vector is the direction of density growth \emph{along the surface}.
+$H$ is the sum of the normal curvature vectors over unit tangent directions;
+on the sphere it points inward. These two vectors are perpendicular.
+For a fixed smooth geometry in the interior of the support the correction
+therefore has order $\lambda^2$ and vanishes. At the edge of the previous page it
+does not.
+
+Neither this expansion nor the table applies when the noise is comparable to the
+radius of a small cross section, to the distance to another turn, or to an edge.
+For such regimes the full posterior integrals are used below.
+\old{local_geometry_expansion.md}{derivation of the coefficients and conditions of applicability}
+\evidence{https://jmlr.csail.mit.edu/papers/volume8/hein07a/hein07a.pdf}{Hein et al., JMLR 2007, Proposition 22: a prior expansion of the kernel integral}
+
+\clearpage
+\heading{5. What exactly we studied}{We do not mix local dimension, linear support, and different models}
+
+The main hard cases are continuous laws from a third-party benchmark.
+In the coefficient representation $D=30$; unlisted coordinates are zero.
+In the Exp law the parameters $u$ and $\theta$ are independent.
+
+{\small\begin{tabularx}{\linewidth}{@{}lLrr@{}}
+\toprule
+Data & Clean vector and parameter law & $d$ & Support rank\\
+\midrule
+Spiral & $(\sin(t^2)/t,\cos(t^2)/t)$,
+ $t\sim U[1,100]$: turns accumulating toward the center. &1&2\\[5pt]
+Exp & $(u-4,3e^{-u}\sin\theta,3e^{-u}\cos\theta)$,
+ $u\sim U[0,8]$, $\theta\sim U[0,2\pi)$: a narrowing lateral surface. &2&3\\[5pt]
+Spaghetti & $(\sin2\theta,\ldots,\sin21\theta)$,
+ $\theta\sim U[0,2\pi)$: a single curve in 20 coordinates. &1&20\\[5pt]
+Sphere4 & A mixture of four five-dimensional spherical surfaces
+ in six coordinates, radii $3,1,1/3,1/9$. &5&6\\[5pt]
+Crescent & A bounded three-dimensional region with a crescent-shaped cross
+ section; needed as an edge control. &3&3\\
+\bottomrule
+\end{tabularx}}
+
+The rank of the linear support is the number of directions of the one global
+subspace containing the data. It is not equal to the local dimension.
+A circle has $d=1$ but occupies a plane of rank $2$.
+The projection onto this plane does not project onto the circle.
+For Exp, uniform in $u,\theta$ does \emph{not} mean uniform in area:
+narrow regions receive more probability mass per unit area.
+
+\lead{Which models give the experimental rows}
+\textbf{VP posterior} is flow matching with direct prediction of the clean vector.
+\textbf{VP noise} is a separately trained network with the transformation
+$\widehat b(y)=y-\lambda n_\theta(y,\lambda)$.
+The fresh paired VP models have width 512, depth 4, 16\,000 steps,
+100\,000 train points and training scales $[0.01,1]$.
+The main states are averages of the \emph{weights} over the last 1000 steps.
+Common raw initial weights do not mean a common initial function:
+with zero raw output one head starts from zero and the other from the identity.
+
+\textbf{VE} denotes previously saved diffusion models with the EDM parameterization.
+Their architecture, loss, noise range and training history differ from VP.
+\textbf{Rendered rectified} denotes separate image models with $D=784$,
+not yet another name for the coefficient VP models. We do not pool their results with $D=30$.
+There is no causal ranking of the families and no Schr\"odinger bridge experiment here.
+
+\lead{Which samples stand behind the numbers}
+The main comparisons with the continuous oracle use the same 256 test queries;
+the temporal checks and some of the expensive checks use explicitly designated 64.
+The practical selected estimates are shown on all 1000 original test points
+after selecting the scale on 1000 validation points. These are not 1000 new blind examples.
+In the Exp plots below these are exactly specified geometric points, not region averages.
+
+The scale $\lambda$ refers to the model coordinates after its normalization.
+We denote the raw noise by $\sigma$; with a single scalar RMS $s_0$ we have
+$\sigma=s_0\lambda$. Each model's own normalization was always preserved across models.
+\old{model_inventory.md}{geometries, states, coordinates, and a caveat about the incorrect upstream train label of Spaghetti, 20 instead of 1}
+
+\clearpage
+\heading{6. Exp and Spiral: what breaks even without a network}{We compute the correct posterior so as not to attribute geometry to training}
+
+The first necessary control is to remove the neural network. For the known
+continuous laws we computed the posterior mean and covariance by integration,
+with a separate accuracy check. This is not a KDE over a finite train set: such a
+KDE at very small scales begins to resolve individual atoms instead of the surface.
+
+\lead{Exp: three different regimes on one surface}
+The angle is fixed; the exact law is rotationally symmetric.
+The table gives \emph{values at a single point}, not an MAE and not data averages.
+$\sigma$ is the standard deviation of the noise in raw coordinates; everywhere $d=2$.
+
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Point & Raw $\sigma$ & $R$ & $C$ & $F$\\
+\midrule
+Wide edge, $u=0$ &0.004428&1.3627&0.6389&2.0016\\
+Interior, $u=4$ &0.044278&1.9738&0.2399&2.2137\\
+Thin region, $u=6$ &0.044278&1.0282&0.0274&1.0556\\
+\bottomrule
+\end{tabularx}
+
+\textbf{At the edge} the one-sided posterior shifts the mean, and the correction
+nearly restores the missing contribution. \textbf{In the interior at $u=4$}
+the response is already close to two. The mean of the circular cross section lies
+inside it, and the addition moves the estimate above two. A control in which the
+radius is frozen and the surface is replaced by a cylinder reproduces the effect:
+$R=1.9747$, $C=0.2392$. Narrowing along the axis is not necessary for this case.
+
+\textbf{At $u=6$} the noise is too large compared with the radius of the cross
+section. The posterior covers almost the whole small circle; its contribution to
+the normalized spread is small. Locally the surface is two-dimensional, but at
+this scale an almost one-dimensional axis is seen. Neither removing nor keeping
+$C$ restores two.
+
+At resolved small scales the original Exp has an additional effect:
+its nonuniform density in area nearly compensates the geometric error of the
+response in the thin part. The displacement of the mean into the cross section
+nevertheless remains. Therefore the coefficients of the uniform-area cylinder
+cannot be transferred to the whole original Exp; the full computation is in appendix A.
+
+\lead{Spiral: the network is not to blame for the mixing of turns in the exact posterior}
+At $t=60$ and raw $\sigma=0.0002$ the exact response is close to $2$,
+although $d=1$. About 97.1\% of the conditional mass falls on other turns.
+To check precisely their role, the integral was recomputed keeping only the turn
+with the query, at the same noise. The response returned to about $1$.
+This is a control with a modified law, not a proposed estimation method in practice.
+
+\takeaway{An exact recovery of the finite-scale posterior and the exact LID are
+different goals. Sometimes the former no longer contains the latter in the form
+of $R$ or $R+C$ at the chosen scale. This is not a reason to declare the whole
+benchmark wrong; it is a reason to check the resolution of the specific geometry.}
+\old{oracle_report.md}{continuous integrals and geometric controls}
+\evidence{https://proceedings.mlr.press/v162/tempczyk22a/tempczyk22a.pdf}{LIDL, 2022, Section 3: a prior separation of the scale error and the model error}
+
+\clearpage
+\heading{7. When the correction hurts and when it masks an error}{Three different cases; we compare the summands with the oracle at the same points and scale}
+
+Let $e_\lambda(x)=\widehat b_\lambda(x)-b_\lambda(x)$ be the error of the
+predicted \emph{vector relative to the correct posterior mean}.
+Then exactly
+\begin{align}
+ \widehat R-R&=\tr Je_\lambda(x), \label{eq:learned-R}\\
+ \widehat C-C&=
+ \frac{2\langle b_\lambda(x)-x,e_\lambda(x)\rangle}{\lambda^2}
+ +\frac{\norm{e_\lambda(x)}^2}{\lambda^2}. \label{eq:learned-C}
+\end{align}
+The last term is always positive; the inner product can have either sign.
+The error in the position of the mean and the error in its derivatives are
+different quantities.
+A constant addition to the answer does not change the response but can greatly
+increase the correction. Conversely, a small error in the values does not
+guarantee a small error in the derivatives.
+
+\lead{Case 1. The network spoiled a useful exact correction}
+Sphere4, $\lambda=0.01$, 256 identical clean queries, $d=5$:
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Function & Response MAE to $d$ & Full MAE to $d$\\
+\midrule
+Exact posterior of the mixture &0.0155&0.0059\\
+Saved VE network &0.8171&1.4506\\
+\bottomrule
+\end{tabular}
+\end{center}
+The mean correction of the network, $0.6603$, consists of the exact $0.0097$, the
+square of the error of the mean, $0.6460$, and a small remaining cross term.
+Here it is precisely the learned error in the position of the answer that dominates.
+
+\lead{Case 2. The correction is nearly right, but the response is no longer the right one}
+On 57 queries of the narrow part of Exp, $u\in[6,8]$, $\lambda=0.01$, the exact means are
+$R=1.477$, $C=0.206$. VE after a small LR gives $\overline{\widehat R}=2.158$,
+$\overline{\widehat C}=0.235$.
+Pointwise, the error of the correction relative to the oracle is only $0.0445$, that of the response $0.6809$.
+The exact correction helps at 45 of the 57 points; for the network, 40 of these cases became losses.
+
+We check the cause: we keep the network's response and substitute the exact correction.
+This does not rescue any of these 40 cases. The network has already raised the
+response above the exact finite-scale value, partly compensating the unresolved
+circular cross section. An addition that is useful for the \emph{exact} response
+is now superfluous.
+These points do not lie in the checked layer of width $2\sigma$ near the edge.
+
+\lead{Case 3. A wrong correction accidentally helps a wrong response}
+Spaghetti, VP noise, $\lambda=0.31623$, 256 queries, $d=1$:
+the mean response is $0.080$, the correction $0.485$, although the exact values are
+close to $1$ and $0.0027$. Response MAE $0.9196$, Full $0.4372$.
+Substituting the exact correction worsens Full to $0.9169$.
+The win of Full here is a compensation of two errors, not a well-trained correction.
+
+\takeaway{Substituting one exact summand is a way to decompose the error of a
+number. It is not a new neural network: the values and derivatives of a function
+cannot be arbitrarily changed independently of each other.}
+\old{model_tradeoff_atlas.md}{all 135 cases, pointwise errors, and substitutions}
+
+\clearpage
+\heading{8. What this looks like at individual Exp points}{The same input and scale: the exact posterior on top, the trained network below}
+
+Each column is one fixed clean point:
+wide edge $u=0$, interior region $u=4$, thin region $u=7.5$;
+everywhere $\theta=0$. The horizontal axis is $\lambda$, the vertical axis shows the \emph{values}
+$R,C,F$, not their errors. The gray line is $d=2$.
+All six panels share axes; the curves are not smoothed and not clipped.
+
+\begin{center}
+\includegraphics[width=\linewidth]{exp_exact_vs_learned.pdf}
+\end{center}
+
+\lead{What is compared and what is not}
+Below is one saved VP model with direct output: the mean of the weights of steps
+15\,001--16\,000. No projections, no calibrations, no second pass.
+Above is the continuous oracle of the original uniform-$u$, uniform-$\theta$ law.
+401 scales lie inside the training interval $[0.01,1]$.
+The original normalization gives $\sigma=0.44277805\lambda$.
+All values were computed at a fixed point, without adding new noise.
+
+At the wide edge at $\lambda=0.01$ the exact pair is about
+$(R,C)=(1.363,0.639)$, while the network gives $(2.038,0.223)$.
+The model errs in both summands; looking only at the final Full is not enough.
+The interior and thin regions show other dependences on scale,
+so a single dataset average hides substantially different situations.
+
+These are illustrative points, not a sample for a new aggregate conclusion.
+The network need not be rotationally symmetric: a different angle may give
+different curves. The original set with all six points is saved separately.
+\old{exp_learned_point_curves/README.md}{model state, all six points, the full trace, and the original arrays}
+
+\clearpage
+\heading{9. Why changes of the weights increase the correction}{The square of a varying answer gives a positive addition even when the mean change is zero}
+
+In late states of the network the prediction for the same clean $x$ was still changing.
+In order not to call all of this simply ``noise'', we fix $x,\lambda$ and save
+$T$ states. Their answers are $\widehat b_{\lambda,t}(x)$, where $t$ is now
+the index of the training state, not the noising time.
+We denote the mean answer by $\bar b_\lambda(x)$.
+
+The mean squared change of the answer relative to its mean, in units of the noise:
+\begin{equation}
+ V_\lambda(x)=\frac1T\sum_t
+ \frac{\norm{\widehat b_{\lambda,t}(x)-\bar b_\lambda(x)}^2}{\lambda^2}.
+ \label{eq:temporal-V}
+\end{equation}
+A direct decomposition of the square gives
+\begin{equation}
+ \frac1T\sum_t\widehat C_{\lambda,t}(x)
+ =\frac{\norm{\bar b_\lambda(x)-x}^2}{\lambda^2}+V_\lambda(x).
+ \label{eq:temporal-C}
+\end{equation}
+This is an exact equality for a finite list of answers, without independence or
+stationarity of the states. $V$ is neither a variance of LID, nor a seed spread,
+nor an error of the trace estimate.
+
+\lead{Paired check: we change only the learning rate}
+For each VE model of Spaghetti and Exp two branches started from identical weights.
+In both, Adam was reset identically, since the original optimizer state
+was not saved. The data, batches, noises, loss, and 4096 steps coincided;
+the LR was $0.001$ or $0.00002$.
+This is a control of a new continuation, not a restoration of the entire former training history.
+
+At $\lambda=0.01$ we take 16 states at intervals of 64 steps and 64 identical test queries
+per law. All columns below are averages over these queries.
+$C[\bar b]$ denotes the correction of the mean \emph{answer}.
+
+{\small\input{temporal.tex}}
+
+The contribution $V$ decreased by a factor of about 53 on both geometries.
+This explains the specific positive part of the correction and confirms the
+influence of the optimization regime. But $C[\bar b]$ and the derivative error need not vanish.
+
+\lead{Three averagings that cannot be substituted for one another}
+The mean answer of several networks, the answer of a network with averaged weights,
+and the mean value of $R+C$ over states are different operations.
+Formula~\eqref{eq:temporal-C} refers to the first and the third,
+and does not prove an identity for weight averaging.
+Also, growth of the mean correction does not guarantee growth of the variance of Full:
+$R$ and $C$ can change in opposite directions.
+For a fixed query $\Var_t(F)=\Var_t(R)+\Var_t(C)+2\Cov_t(R,C)$.
+On Exp at the original LR and $\lambda=0.31623$ the variance over time was computed
+separately at each query and then averaged over queries. For Full it is 15.16\%
+smaller than for Response, but the state-averaged MAE to $d$ is larger:
+$1.9114$ for Full against $1.8641$ for Response. This is a comparison of readouts,
+not a change of error before and after an intervention.
+\old{temporal_readout_covariance.md}{the distinction between the mean, the temporal variance, and the error}
+
+\clearpage
+\heading{10. What exactly sustained the changes of the answer}{Three control continuations, not three explanations from one plot}
+
+A smaller LR reduces the consequences of many causes. To understand what is
+necessary for a large $V$, different sources of gradient change were removed one
+after another on VE Spaghetti. In all comparisons within a pair the initial
+states are common; between rows of the table the states and measurement windows differ.
+
+\lead{A. Replace the random clean target by the exact conditional mean}
+For a single $Y$ different $X$ are possible. If it is precisely this ambiguity
+that is necessary for a large $V$, removing it should help. In two copies of the
+network we saved identical observations and replaced only the target $X$ by the
+computed $b_\lambda(Y)$.
+2048 steps each, batch 256, LR $0.001$, identically reset Adam.
+This is an oracle control on synthetic data, not available for an arbitrary real model.
+
+\lead{B. Remove the random choice of batch rows}
+After the exact-target branch we fix 8192 observation--target pairs.
+From identical weights and Adam one branch takes random 256 rows per step,
+the other all 8192. The averaged objective is the same; 512 steps each, LR $0.001$.
+The full gradient is more expensive. We match steps and objective, not the compute budget.
+
+\lead{C. Reduce the step, now without batch randomness}
+From the end of the full-gradient branch two copies receive the same 8192 rows
+at every step. 256 steps each; only the LR changes: $0.001$ versus $0.00002$.
+Even a deterministic gradient does not guarantee that finite Adam steps
+will not throw the parameters across a locally suitable region.
+
+At $\lambda=0.01$ on 64 queries identical within each comparison we obtained:
+
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Separate control & $\overline V$ before & $\overline V$ after\\
+\midrule
+A: $X\to b_\lambda(Y)$ &3.80214&3.81343\\
+B: 256 random rows $\to$ all 8192 &3.93006&0.56103\\
+C: full gradient, reduce LR &0.483361&0.000044879\\
+\bottomrule
+\end{tabularx}
+
+In A 16 saved states are used, in B and C the last 128 steps.
+The identical notation $V$ does not turn the rows into one temporal sequence.
+
+A did not remove the effect at this scale. B reduced it but left
+alternating changes of the answer. C almost removed these too.
+Thus the contribution of the batch choice and the contribution of the finite
+optimizer step are confirmed \emph{in these continuations}. This is an explanation
+of a specific mechanism for the growth of the mean correction, not merely a
+correlation with the loss.
+
+\lead{Where this causal chain ends}
+After C at the small LR the correction of the mean answer is still about $1.727$,
+against the exact geometric value of about $3\cdot10^{-6}$.
+A stable error in position and wrong normal derivatives remained.
+So one cannot say ``we explained all of the bad correction by training noise''.
+Exact refits of the last linear layer also did not remove the defect;
+their negative results are collected in appendix B.
+\old{model_rb_report.md}{A: removing the target ambiguity}
+\old{model_fixed_objective_report.md}{B: the same finite objective}
+\old{model_fixed_objective_lr_report.md}{C: the finite step and the remaining error}
+
+\clearpage
+\heading{11. Why a model can know the data but err near it}{Checking normal derivatives inside the typical noising region}
+
+Here ``normal directions'' means the coordinates outside the \emph{global linear
+support}: for Spiral these are 28 of the 30 directions, for Exp 27.
+Not to be confused with the local normal to the curve or surface itself inside the support.
+The correct posterior does not depend at all on these input coordinates
+and has zero output in them after centering.
+
+However, under ordinary Gaussian noising the input is rarely close to
+this subspace. The typical distance in the missing directions is
+about $\lambda\sqrt{D-k}$, where $k$ is the rank of the support:
+about $5.3\lambda$ for Spiral. For LID we take precisely the clean input
+on the subspace. A testable hypothesis arose: the correct derivatives
+are learned better where training inputs were more frequent.
+
+\lead{First ordinary calls of the fixed network, then an intervention}
+For VP noise at $\lambda=0.31623$ we added to each of the 256 clean queries
+one fixed Gaussian vector \emph{only outside the support},
+without changing the active coordinates or the network. The mean absolute value of the normal
+trace (its correct answer is zero) decreased from $1.6297$ to $0.0915$
+on Spiral and from $0.6296$ to $0.0610$ on Exp.
+The error of the whole corresponding matrix also decreased:
+this is not merely a compensation of signs on its diagonal.
+
+Then from identical initial weights and Adam we launched paired continuations
+of 2560 steps each, LR $2\cdot10^{-5}$. The control kept the ordinary noise.
+In the second branch, on half of the batch, the noise \emph{only outside the global
+support} was reduced fourfold. The remaining data, base noise draws, and loss coincided.
+The correct conditional mean for these geometries does not change;
+the distribution of inputs and of the parameter gradients does.
+
+Mean of weights over the last 512 steps, 256 clean queries, $\lambda=0.31623$:
+
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Error; control $\to$ modified noise & Spiral & Exp\\
+\midrule
+MAE of the normal trace to the exact zero
+ &$1.4455\to0.2036$&$0.6057\to0.1669$\\
+MAE of Full to the exact finite-scale Full
+ &$1.4597\to0.2324$&$0.6158\to0.1588$\\
+\bottomrule
+\end{tabularx}
+
+The predicted defect decreased on both geometries. This is causal evidence
+for the role of the training noising regime in \emph{this derivative error}.
+It does not fully separate the frequency of the needed inputs from the change of the gradients
+themselves; it does not explain all errors inside the linear support.
+
+\lead{Approximating the posterior better again does not mean estimating $d$ better}
+On Exp at $\lambda=1$ the error of Full relative to the oracle decreased
+$0.8638\to0.1810$, but the MAE to $d=2$ grew $0.3357\to0.5867$.
+The fix removed a network error that had previously compensated the geometric
+error of the finite scale. At $\lambda=0.01$ the LID also became slightly worse
+on both laws. There is no universal gain.
+
+This mechanism is specific: for the direct VP head the missing output coordinates
+are initially zero and remain zero in the original training.
+In the old VE the error occurs also at typical noise inputs.
+\old{model_shell_continuation_results.md}{the paired control and all limitations}
+
+\clearpage
+\heading{12. Can an insufficient length of the denoising step be repaired?}{What P is, where the coefficient comes from, and why a small factor changes R}
+
+On Spaghetti, for the direct VP head the tangent derivative is already almost $1$,
+but the answer still slightly follows the input in 19 normal directions
+inside the 20-dimensional support. Their sum overestimates the response.
+One specific hypothesis: the direction of the return to the data is learned
+well enough, but the distance by which the network returns the input is slightly too small.
+
+\lead{First the projection: what it knows and what it does not know}
+From the first 4096 train points the mean $\mu$ and the SVD of the centered matrix
+were computed. Directions with singular values greater than $10^{-5}$ of the maximum are kept.
+Their orthonormal columns form $U$, and
+\begin{equation}
+ P(y)=\mu+UU^\top(y-\mu)
+ \label{eq:P}
+\end{equation}
+projects onto one affine subspace. On Spaghetti its rank is 20,
+\emph{not 1}. This is the removal of globally missing coordinates, not a projection
+onto the one-dimensional curve. The choice of the threshold is an additional heuristic;
+on full-rank real data such an operation can be useless.
+
+\lead{We modify the finished function, we do not train the weights}
+We multiply the vector from the projected input to the projected answer:
+\begin{equation}
+ h_{\gamma,\lambda}(y)=P(y)+\gamma_\lambda
+ \bigl(P(\widehat b_\lambda(y))-P(y)\bigr).
+ \label{eq:gamma}
+\end{equation}
+One $\gamma_\lambda$ per model and scale was chosen by the ordinary error of
+recovering $X$ from $Y$: 1000 validation points, 8 noises each,
+minimizing the mean $\norm{h_\gamma(Y)-X}^2$. Neither $d$ nor the oracle took part.
+For $\gamma>1$ we go farther in the same direction; R/C are recomputed from $h$.
+
+256 clean queries of Spaghetti, direct VP head, $\lambda=0.01$, $d=1$:
+
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Variant & Mean R & Mean C & Full MAE\\
+\midrule
+Original; P alone does not change the result here &2.3927&0.0750&1.4677\\
+$P$ and $\gamma=1.0696$ &1.1668&0.0858&0.2576\\
+\bottomrule
+\end{tabularx}
+
+Why do 7\% give a large change? Inside the support of rank $k=20$ the exact
+formula for this case is $R[h_\gamma]=k+\gamma(\widehat R-k)$.
+The coefficient slightly strengthens the suppression of \emph{each} of the many
+normal directions; their total remainder decreases sharply. This is not a decrease
+of the correction: it, on the contrary, grew.
+
+In a separate check (64 test points, 120 noises each, $\lambda=.01$) we compared
+the vectors $v_{\rm net}=P(\widehat b(Y))-P(Y)$ and $v_{\rm true}=b(Y)-P(Y)$.
+A common coefficient $\beta$ minimized the sum
+$\norm{v_{\rm net}-\beta v_{\rm true}}^2$ over this sample.
+We obtained $\beta=.926$: the learned step is predominantly directed correctly,
+but is shorter. The residual sum of squares divided by the sum of
+$\norm{v_{\rm net}}^2$ was 1.03\%; for the original VE it was 33.95\%.
+This is the error of approximation by a single common multiple, not the share of the normal component.
+If this residual is large, strengthening the step strengthens it too, so the calibration
+does not simply restore $1/\beta$.
+
+\takeaway{The fixed scale gave a strong gain, but after a separate
+selection of the scale the Full MAE on the former 256 queries became $0.11132$
+against the original $0.09590$. The success of the local diagnostic did not turn into the best
+selected estimator for this model.}
+\old{calibration_geometry.md}{the vector explanation and exact derivatives}
+\old{model_calibration_selection_report.md}{controls original / P / coefficient / both}
+
+\clearpage
+\heading{13. Two passes: when the response improves at the expense of the correction}{One fixed operation without projection, coefficients, or new training}
+
+If the first pass leaves a share of a small input change in an extra direction,
+the second can reduce the remaining share once more. But it may also repeat the
+undesirable displacement of the answer. Therefore we check both parts, not only Full.
+
+For one and the same $\lambda$:
+\begin{equation}
+ h_1(y)=\widehat b_\lambda(y),\qquad
+ h_2(y)=\widehat b_\lambda(\widehat b_\lambda(y)).
+ \label{eq:two-pass}
+\end{equation}
+Between the passes we add no noise. The correction of the second variant is measured
+\emph{from the original $x$}: $C[h_2](x)=\norm{h_2(x)-x}^2/\lambda^2$.
+The response is taken of the whole function:
+\begin{equation}
+ Jh_2(x)=J\widehat b_\lambda(\widehat b_\lambda(x))\,J\widehat b_\lambda(x).
+ \label{eq:two-pass-J}
+\end{equation}
+This is a product of matrices at the two actual inputs, not the square of the response number.
+
+\lead{A simple local mechanism and its testable consequences}
+Approximate the network near $x$ by an affine function
+$\widehat b(x+z)\approx x+c+Bz$, where $c=\widehat b(x)-x$, $B=J\widehat b(x)$.
+If the same approximation is valid at the second input too, then
+\[
+ Jh_2(x)\approx B^2,\qquad h_2(x)-x\approx(I+B)c.
+\]
+An eigenvalue $0<\varepsilon<1$ goes approximately to $\varepsilon^2$.
+But for the component of $c$ along a direction with eigenvalue near $1$
+the displacement almost doubles, and its contribution to the correction quadruples.
+This is a local explanation; the results below are computed from the full nonlinear composition.
+
+\lead{What actually happened}
+Direct VP heads, 256 clean queries per law, $\lambda=0.01$.
+Each arrow is one pass $\to$ two. R/C are averages of values;
+the last column is the mean absolute error of Full relative to $d$ (1, 2, 1).
+
+{\small\input{composition.tex}}
+
+\textbf{Spaghetti:} the decrease of the excess response outweighs the growth of the correction.
+Its tangent part grew $0.02907\to0.11463$,
+the perpendicular one $0.04596\to0.05388$.
+The whole correction grew by a factor of 2.25, not four.
+
+\textbf{Spiral:} both active coordinates remain almost preserved,
+the response remains about 2 instead of 1, and the whole correction almost quadruples.
+\textbf{Exp:} the response decreases, but the growth of the correction is stronger.
+On nine fixed scales Full improved in 8/9, 0/9, and 1/9 cases respectively.
+These are scales of the same weights, not independent trainings.
+
+Repeating the \emph{exact} denoiser also need not help:
+it again changes the input and its conditional mean. Via Tweedie this is a step along
+the gradient of the same smoothed density, not a second independent observation
+of the original $X$. On the correct geometric oracles the negative controls are saved.
+\old{model_composition_report.md}{the full operation and all results}
+\evidence{https://proceedings.neurips.cc/paper_files/paper/2017/file/38913e1d6a7b94cb0f55994f679f5956-Paper.pdf}{Bigdeli et al., 2017: the relation between denoising and mean shift; not a theorem about LID}
+
+\clearpage
+\heading{14. Can the strength of the second pass be chosen by the denoising loss?}{What the coefficient eta means and why this criterion is not equal to LID}
+
+After two passes a natural question arose: if the second displacement
+is only partly useful, can its share be chosen automatically?
+We take the difference of the answers $\Delta_\lambda(y)=h_2(y)-h_1(y)$ and define
+\begin{equation}
+ h_{\eta,\lambda}(y)=h_1(y)+\eta_\lambda\Delta_\lambda(y).
+ \label{eq:eta}
+\end{equation}
+$\eta=0$ leaves one pass, $\eta=1$ two.
+A negative coefficient directs the second change backward.
+The coefficient was not restricted to the interval $[0,1]$; this is not a fractional number of calls:
+the computation requires both answers of the network. Here there is neither P nor the previous $\gamma$.
+
+At each scale a single $\eta$ minimizes the ordinary error
+$\norm{h_\eta(Y)-X}^2$ on 1000 validation points with eight noisings of each.
+This is a one-parameter linear regression, without LID labels and without the oracle.
+Then R/C are computed from the actual new function.
+The correction is not a linear mixture of the two old corrections.
+
+\lead{What such a regression repairs in the exact sense}
+For the joint law of $X,Y$ and the error $e(Y)=\widehat b(Y)-b(Y)$:
+\begin{equation}
+ \E\norm{h_\eta(Y)-X}^2
+ =\E\norm{X-b(Y)}^2+\E\norm{e(Y)+\eta\Delta(Y)}^2.
+ \label{eq:eta-risk}
+\end{equation}
+The first part is the unavoidable ambiguity of the clean $X$ after observing $Y$.
+The coefficient reduces the second: that part of the error of the predicted vector
+which the chosen vector $\Delta$ is able to correct.
+For $\E\norm{\Delta}^2>0$ the optimum equals
+\[
+ \eta_*=-\frac{\E\langle\Delta,e\rangle}{\E\norm{\Delta}^2}.
+\]
+For an already exact posterior it equals zero. But the loss contains neither the true
+dimension nor the error of the clean Jacobian. Therefore success on noisy $Y$
+does not promise success of R/C at clean $x$.
+
+\lead{Two results that show the difference}
+\textbf{Spiral, direct VP head, $\lambda=0.01$.}
+We obtained $\eta=-1.0169$: the mean correction falls
+$0.1839\to0.0043$, but the response changes $1.9877\to1.9937$.
+On the 256 clean queries it remains almost two-dimensional instead of $d=1$.
+Correcting the position of the answer here does not mean restoring the local direction of the curve.
+
+\textbf{Spaghetti, direct VP head, $\lambda=0.01$.}
+$\eta=0.6951$ gives means $R=1.5170$, $C=0.1339$ and Full MAE $0.6509$.
+The ordinary denoising risk on independent noisings is slightly better than for two passes,
+but their Full MAE was better: $0.3014$. The chosen compromise left more excess response.
+
+In total 54 model--scale cases were checked. On an independent noisy test check
+the MSE improved in 46/54 relative to one pass and in 52/54 relative to two.
+This is evidence of a benefit for recovery, not 54 independent trainings.
+And it did not remove the loss of the selected Full on both Spiral models.
+\old{residual_step_interpretation.md}{the meaning of the coefficient, negative eta, and the decomposition of the result}
+
+\clearpage
+\heading{15. Which improvements remain after the choice of scale}{Full: all 1000 test points, not only a lucky example at lambda = 0.01}
+
+If a new function improved a bad result at one scale, the original
+may still be better at another. Therefore we compare complete procedures:
+each function and each readout separately select their scale by one
+and the same validation error.
+
+A grid of nine scales:
+$0.01,0.01778,0.03162,0.05623,0.1,0.17783,0.31623,0.56234,1$.
+On 1000 \emph{clean validation points} we minimize the MAE to the known $d$,
+freeze the choice, and evaluate on all 1000 original clean test points.
+This is a supervised choice of scale, \textbf{not Kneedle and not a label-free protocol}.
+The fit of $\eta$ by noisy MSE and the subsequent choice of $\lambda$ use the same
+validation $X$ but different criteria; these are not independent validation sets.
+
+\lead{Table: Full MAE to d; smaller is better}
+In a cell first the error, below it the selected $\lambda$; in the last column
+also $\eta$. An asterisk at a scale means the end of the grid, not significance.
+All models are fixed VP models with weight averaging over the last 1000 steps.
+
+{\small\input{selected_full.tex}}
+
+On Spaghetti the improvements remain: for the direct head the fixed two
+passes are better; for the noise head the fitted strength of the second change.
+On both Spiral models neither two passes nor this fit improves the selected Full.
+For Exp with the direct head $0.544710\to0.544225$ is practically a tie;
+on the additional 744 points the sign is even reversed.
+
+The table includes the old 256 queries; this is an extension of coverage, not a new
+blind test. Neither the settings nor the model were selected here by these test results.
+A difference from the earlier numbers on 256 points must not be presented as a change of method.
+
+The complete same table for \emph{Response} is in appendix D.
+It has separately selected scales: its cells cannot be subtracted from the Full table
+and the difference called the correction. A decomposition requires one and the same $\lambda$.
+\old{model_selected_test_coverage_report.md}{36 frozen settings and the original arrays}
+
+\clearpage
+\heading{16. A test of regularization on Exp and Spiral}{Can the needed scalar be learned without using the dimension or the oracle?}
+
+The idea was not to force the correction to be zero:
+that would spoil the correct geometric displacements.
+For the exact posterior in a Gaussian channel there is a suitable training target:
+\begin{equation}
+ F_\lambda(y)=\E[\norm Z^2\mid Y_\lambda=y].
+ \label{eq:noise-energy}
+\end{equation}
+Since the noise $Z$ is known when the training pair is created, one can train
+the Full \emph{computed from the same network} to predict its energy.
+This is a conditional expectation: not a statement that the exact Full equals $\norm Z^2$
+on each realization of the pair.
+
+\lead{The actual loss and the paired control}
+The control continued the original VP training of the direct posterior head with
+$L_{\rm FM}=\E[\norm{\widehat b(Y)-X}^2/(D\lambda^2)]$.
+The second branch added
+\begin{equation}
+ L_{\rm reg}=0.1\,\E\frac{(\widehat F_\lambda(Y)-\norm Z^2)^2}{D}.
+ \label{eq:moment-loss}
+\end{equation}
+This is an ordinary differentiable loss, including the derivative of the trace with respect to the weights.
+There is no detached trace, no substituted backward, no separate head for F,
+no Hutchinson, and no LID labels in the training.
+The exact population posterior minimizes both summands in the representable class;
+for a finite network and noisy optimization this is not sufficient.
+
+The two branches of each law started from the original LAST at step 16\,000 with
+its Adam state, not from the previously averaged network. 2048 steps each,
+LR $2\cdot10^{-5}$, identical $X,Z,\lambda$, double precision.
+Main batch 1024, the exact regularizer on 64 of its examples, norm clipping 1.
+The compared states are the pre-selected averages of the weights of the last 512 steps.
+The weight $0.1$ is fixed; there was no search over coefficients or seeds.
+
+\lead{Result: the first attempt did not improve LID}
+1000 clean test points; a separate supervised choice of scale on 1000 validation
+points over a grid of 25 values in $[0.01,1]$.
+The table gives the \emph{MAE to $d$}, not the readout values. The scales of the two branches
+coincided in the separate selections, and were not forcibly equated.
+
+{\small\input{moment.tex}}
+
+Spiral Full selects the upper end of the grid, $1$; the global optimum of the scale
+has not been established. On Exp Full became worse at all 25 scales, on Spiral
+it improved at only three, not at the selected one.
+
+It is also important \emph{what did not happen}: the regularized branch did not show
+a stably better fit of the moment loss itself. In the last 512 steps it is higher than
+the control on both laws; all treatment steps reach clipping, the denoising risk
+is also slightly worse. This is not an example of ``we learned the noisy Full perfectly, but it did not
+transfer to the clean one''. First, the training attempt itself was not implemented well.
+\evidencelocal{notes/response_full_moment_20260907/README.md}{the fixed protocol, the results, and the limits of the negative conclusion}
+
+\clearpage
+\heading{17. What the failed regularizer substantively showed}{A new gradient in coordinates where the clean data are always zero}
+
+In the original direct VP models of Exp and Spiral the rows of the output layer for
+the missing coordinates were equal to zero, as were their Adam moments.
+If the clean coordinate $X_j=0$ and the prediction $\widehat b_j=0$,
+the ordinary quadratic recovery error has zero gradient with respect to
+this row \emph{on every example}. It does not push the correct zero aside.
+
+For the new loss the situation is different. In the noisy input the same coordinate
+is $Y_j=\lambda Z_j$, usually not zero. Therefore a change of the prediction
+$\widehat b_j$ changes the correction relative to $Y_j$, even if the original
+output was a correct zero.
+
+\lead{One specific gradient, without the vague word ``sensitivity''}
+Let $\beta_j$ be the bias of the missing output coordinate, currently zero.
+Denote the residual of the moment prediction by
+$\rho=\widehat F_\lambda(Y)-\norm Z^2$.
+For the loss of a single example \emph{not multiplied by 0.1},
+$\ell=\rho^2/D$, ordinary differentiation in this state gives
+\begin{equation}
+ \frac{\partial\ell}{\partial\beta_j}
+ =-\frac{4\rho Z_j}{D\lambda}.
+ \label{eq:inactive-gradient}
+\end{equation}
+The bias does not change the spatial trace; the term arises from the correction.
+All quantities are taken from the same forward pass, this is not a substitution of a foreign gradient.
+Even for the exact posterior the conditional mean of this gradient is zero,
+but the gradient of a single example can be nonzero.
+For an inexact initial state a systematic component is also possible.
+
+\lead{What exactly is measured in the statement ``more than 92 percent''}
+On four saved training batches of each law, \emph{at unchanged
+initial weights}, the gradient of the moment loss with respect to all parameters was computed.
+The sum of squares of the gradients of the weights and biases of the missing output rows
+was divided by the sum of squares of the gradients of all network parameters.
+We obtained 92.36--99.26\% on Exp and 92.95--99.96\% on Spiral.
+This is a share of the energy of the \emph{parameter gradient}, not a share of the LID error
+and not a measurement of four consecutive updates of a training network.
+
+After the actual continuation on 256 clean queries at $\lambda=0.01$
+the mean correction outside the support became $0.011019$ for Exp and $0.006486$ for Spiral,
+against zero for the control. A new error channel did indeed arise.
+But these numbers do not on their own explain the final MAE and do not measure the whole contribution
+of this channel along the training history.
+
+\takeaway{A limited mechanism is confirmed: an additional scalar loss
+creates noisy gradients in previously correct zero outputs, amplified
+at small scales. It is not confirmed that this alone fully explains
+the failure, or that every LID regularization must behave this way.}
+
+We did not test here a different weight, variance reduction, a projection inside the loss,
+or a different optimizer regime. These possible continuations are not
+obtained results and are not launched from this report.
+\evidencelocal{notes/response_full_moment_20260907/offspan_gradient.md}{ordinary derivatives, saved batches, and the limits of the explanation}
+
+\clearpage
+\heading{18. Why one cannot simply decrease lambda to zero}{The geometric resolution and the accuracy of a fixed network must match in scale}
+
+The theorem concerns the exact family of posteriors at a decreasing scale.
+We, however, substitute one finite network. Its error need not decrease fast
+enough: in the correction it is divided by $\lambda^2$, and in the response the derivatives matter.
+These two limiting passages cannot be silently identified.
+
+\lead{For the checked noise/EDM heads there is an architectural limit}
+For a noise head $\widehat b(y,\lambda)=y-\lambda n_\theta(y,\lambda)$, hence
+\begin{equation}
+ \widehat R=D-\lambda\,\tr Jn_\theta,
+ \qquad \widehat C=\norm{n_\theta}^2.
+ \label{eq:endpoint}
+\end{equation}
+For the actual fixed architecture the spatial Jacobian of the raw
+head is bounded uniformly over the conditioning: finite weights, bounded
+derivative of SiLU, positive LayerNorm epsilon, additive scale input.
+Consequently the identity summand ceases to be compensated and $\widehat R\to D$.
+An analogous conclusion was checked for the EDM adapter used.
+
+This is not a proof that the model learned a Gaussian tube around the data.
+The architectural bound is already sufficient for the given limit.
+The correction need not vanish, so \emph{Full need not tend to D}.
+The direct posterior head has no such mandatory limit of the response;
+instead, its error in the position of the answer can produce a huge correction.
+
+\lead{On Spiral both sides were checked on one grid}
+For 64 identical queries a grid of 13 scales $10^{-5}$--$0.01$ was used.
+At the smallest scales the continuous oracle resolves the individual turn:
+all 64 have $|F-1|<0.1$ at $\lambda\le3.16\cdot10^{-5}$.
+At the trained minimum $0.01$ this criterion holds for only 15.6\% of the queries.
+
+But none of the three fixed networks --- VE, VP noise, and VP posterior ---
+gave an R or Full exact by this criterion in any of the checked
+13\,$\times$\,64 cells. Small scales help the exact geometry, but not these
+fixed approximations. Twelve scales lie \emph{outside training}:
+this is a diagnostic extrapolation, not a new benchmark table.
+The absence of a good scale between the grid nodes or for another model is not proven.
+
+\lead{And a bad LID does not mean that all the generative geometry is lost}
+The same calibration of Spaghetti from section 12 reduced the Full MAE to $d=1$
+at $\lambda=.01$ from $1.46771$ to $.25760$, by a factor of 5.70.
+In a separate test of 1024 trajectories it reduced the RMS distance to the continuous
+curve \emph{inside the 20-dimensional support} only $.05542\to.05017$, by 9.47\%.
+RMS is the root of the mean squared distance, not the mean distance.
+The flow went from the exact $X+Z$ at $\lambda=1$ to .01, not from a Gaussian prior.
+Specific geometric indicators were checked, not equality of all distributions.
+On Exp after calibration this distance remained 5.13 times larger than the
+correct finite-scale reference.
+
+Even a perfect transport of distributions does not by itself certify the posterior adapter:
+to the exact Exp flow one can add a rotation that preserves all distributions
+but changes the field vector and the correction of its formally transformed output.
+This is a mathematical counterexample to the conclusion ``good samples guarantee a good LID'',
+not a discovered cause of the errors of our networks. The added field is not
+the same minimizer of the original FM loss and does not refute the paper's theorem.
+\old{fixed_network_endpoint.md}{the proof for the actual architectures}
+\old{spiral_scale_window.md}{the exact matching of the scale and the queries}
+\old{model_transport_report.md}{a check of generation with a limited protocol}
+\old{sampling_geometry_gauge.md}{a rotation with the same densities and a different adapted output}
+
+\clearpage
+\heading{19. The answer to the original question and the limits of the result}{What can now be said confidently, and where the causal explanation is not yet finished}
+
+\lead{Why is response sometimes better than Full?}
+Because Full computes a different finite-scale moment.
+Even for the exact posterior the shift of the center can add an error to an already exact
+response: examples are the cylinder and some points of Exp.
+For a network, errors in the position of the mean and in its derivatives are added to this.
+A large correction by itself does not say which of these cases we face.
+
+\lead{In which situations is the correction essential in principle?}
+At a boundary the correct one-sided shift restores the lost
+response. On some curved surfaces the first
+errors of both summands compensate, as on the two-dimensional sphere.
+But the shape of the bend, the density, and the scale matter, not only a single curvature number.
+On thin regions and among close turns the question may be not in the choice of
+the correction, but in which dimension the given noise resolves at all.
+
+\lead{What is established about trained errors, and not only about formulas?}
+Paired checks confirmed the positive contribution of varying predictions
+to the mean correction and the role of batch sampling/the finite step in several
+controlled continuations. A repairable error of the normal
+derivatives near rarely occurring clean inputs was checked for VP noise.
+On Spaghetti a case of an almost correct denoising direction
+with an insufficient step length was isolated. These are specific mechanisms, not the full history
+of how each original training arrived at its error.
+
+\lead{Can the estimate now be improved?}
+There are already limited positive examples: a repeated pass and its calibration
+improved the selected Full on Spaghetti, separate interventions repaired
+measured derivatives. But there is no verified rule that improves all
+geometries and heads. A scalar denoising risk does not automatically select the best LID,
+and a penalty on the whole of C would be a conceptually wrong objective. The first moment regularization
+did not improve Exp/Spiral and is not considered a ready method.
+
+\lead{Can the winner be chosen from R and C alone?}
+Without additional constraints, not always. An exact counterexample is saved:
+two laws have, at one clean query and scale, the same posterior mean
+\emph{and the whole Jacobian}; in both $R=1.5$, $C=0.6$, $F=2.1$.
+For one the local dimension is 1 and Response is better; for the other it is 2 and Full is better.
+Hence an additional source of information is needed: other scales, neighbouring
+queries, clean data, or justified constraints on the geometry.
+This does not forbid useful special rules, but it forbids a universal conclusion
+from a single pair of numbers. The construction is given in appendix C.
+
+\takeaway{The current substantive outcome: we can distinguish several causes of the
+response/full tradeoff and for some of them we have verified interventions.
+We cannot yet, without an oracle, guarantee to determine the cause on an arbitrary
+real model and to choose the right readout and scale. These two open
+tasks cannot be declared solved on the basis of a good final MAE.}
+
+For the paper this supports the analysis of the finite scale and of specific transfer
+errors, and not a universal recipe ``switch the correction off'', ``take two passes'',
+or ``use VP instead of rectified''. The main text of the paper is not changed by this report.
+
+\clearpage
+\heading{A. Additional formulas: the exact posterior of the sphere}{Not a neural-network experiment; a closed formula for the uniform surface measure}
+
+Let $X$ be uniformly distributed over the surface of a $d$-dimensional sphere of radius $a$
+in $\RR^{d+1}$ centered at zero. The ordinary surface of a ball in three-dimensional
+space has $d=2$ here. We observe $y=X+\lambda Z$.
+Introduce the length of the query $r=\norm y$, its direction $n=y/r$, and
+$\kappa=ar/\lambda^2$. For $r>0$ the conditional density \emph{with respect to
+surface area} equals
+\[
+ p(x\mid y)=
+ \frac{a^{-d}\kappa^{(d-1)/2}}
+ {(2\pi)^{(d+1)/2}I_{(d-1)/2}(\kappa)}
+ \exp\!\left(\kappa n^\top\frac{x}{a}\right),\qquad \norm x=a.
+\]
+$I_\nu$ is the modified Bessel function of the first kind.
+This is the von Mises--Fisher distribution: from the Gaussian distance
+$\norm{x-y}^2=a^2+r^2-2x^\top y$ only the inner product remains in the normalized weights.
+At $y=0$ all points are equiprobable and $b_\lambda(0)=0$.
+
+Denote
+\[
+ A_d(\kappa)=\frac{I_{(d+1)/2}(\kappa)}{I_{(d-1)/2}(\kappa)}.
+\]
+Then \textbf{the posterior mean is directed toward the query but lies inside the sphere}:
+\begin{equation}
+ b_\lambda(y)=aA_d(\kappa)n.
+ \label{eq:sphereb}
+\end{equation}
+At a clean query $\norm x=a$, hence $\kappa=a^2/\lambda^2$, and
+\begin{equation}
+ \boxed{R=\kappa(1-A_d^2),\qquad
+ C=\kappa(1-A_d)^2,\qquad F=2\kappa(1-A_d).}
+ \label{eq:sphereRCF}
+\end{equation}
+The mean shifts inward not because of a model error: the equilibrium points at the sides
+have identically inward-directed components relative to $x$.
+``Uniform distribution'' therefore does not mean $b_\lambda(x)=x$.
+
+\lead{What happens in different directions}
+In the radial direction the derivative equals $(a^2/\lambda^2)A_d'(\kappa)$;
+in each of the $d$ directions perpendicular to it it is $aA_d(\kappa)/r$.
+Here $A_d'=1-A_d^2-dA_d/\kappa$. The sum of these derivatives gives
+\eqref{eq:sphereRCF}. Even a uniform sphere does not have, at a finite scale,
+a strictly zero normal derivative.
+
+For the ordinary two-dimensional sphere
+\[
+ A_2(\kappa)=\coth\kappa-\frac1\kappa.
+\]
+For $\lambda/a\ll1$ the response loses about $\lambda^2/a^2$, and the correction
+returns exactly this first contribution. For the circle ($d=1$) one uses
+$A_1=I_1/I_0$; it already has a different relation of errors.
+For example, at $\kappa=1,2,10$ the response equals respectively
+$0.800736,1.026221,1.001584$: the dependence on scale is nonmonotonic.
+This is an exact computation for the circle, not a statement about any sphere or surface.
+The behavior of one dimension of sphere cannot be transferred to all curved data.
+For very large $\lambda/a$ all three numbers tend to zero, not to $d$:
+the noise ceases to resolve even the overall size of the sphere.
+
+\evidence{https://www.jmlr.org/papers/volume6/banerjee05a/banerjee05a.pdf}
+{Banerjee et al., JMLR 2005, the definition of the von Mises--Fisher distribution}
+\evidencelocal{notes/sphere_posterior_20260907/sphere_posterior.pdf}
+{a separate three-page note with the sphere and the derivation}
+
+\clearpage
+\heading{A.1. Which properties of the geometry enter the error}{A local expansion; read after the examples of the sphere, cylinder, and Exp}
+
+Fix an interior point of a smooth isolated piece of the manifold.
+The distances to the edge and to other branches are large relative to $\lambda$.
+$q$ is the data density with respect to the area of the manifold, $f=\log q$.
+$\mathrm{II}$ is the second fundamental form; its norm sums the squares
+of the bends over the tangent directions.
+$H=\tr\mathrm{II}$ is the \emph{sum}, not the mean, of the bend vectors.
+$S=\norm H^2-\norm{\mathrm{II}}^2$ is the scalar intrinsic curvature.
+$\nabla_M$ and $\Delta_M=\operatorname{div}_M\nabla_M$ act along the surface.
+
+Given sufficient smoothness of the geometry and density:
+\begin{align}
+ b_\lambda(x)-x
+ &=\lambda^2\left(\nabla_M f+\tfrac12 H\right)+o(\lambda^2),\label{eq:drift}\\
+ R&=d+\lambda^2\left(\Delta_M f-\tfrac12S\right)+o(\lambda^2),\label{eq:Rlocal}\\
+ C&=\lambda^2\left(\norm{\nabla_M f}^2+\tfrac14\norm H^2\right)+o(\lambda^2).
+ \label{eq:Clocal}
+\end{align}
+The density moves the mean along the surface toward more probable points.
+The bend moves it in the normal direction. These two leading vectors are
+orthogonal, so their squares add up in $C$.
+In $R$ other quantities enter: the change of the density gradient and $S$.
+This is precisely why a single ``bending strength'' is not enough for comparison.
+
+If $R=d+\lambda^2a_R+o(\lambda^2)$ and $C=\lambda^2a_C+o(\lambda^2)$,
+the difference of squared LID errors begins with
+$\lambda^4a_C(2a_R+a_C)$.
+For a constant surface density and nonzero leading coefficients
+Full is better in the small-scale limit if and only if
+\[
+ \norm H^2>\tfrac43\norm{\mathrm{II}}^2.
+\]
+A sphere of dimension $d\ge2$ satisfies this condition, a circular cylinder does not.
+Equality or $H=0$ require the next orders. This is not a ready algorithm
+for selection: the geometric quantities themselves are unknown, and the scale may not be small.
+
+\lead{What this explains in the original Exp distribution}
+In the original coordinates $r=3e^{-u}$; set $t=r^2$, $g=1+t$.
+The variables $u$ and the angle are uniform, hence $q\propto1/(r\sqrt g)$, not a constant.
+Substituting into \eqref{eq:Rlocal}--\eqref{eq:Clocal} gives
+\[
+ a_R=-\frac{3t}{g^3},\qquad
+ a_C=\frac{(1+2t)^2+1/(4t)}{g^3},\qquad
+ 2a_R+a_C=\frac{4(t-1/4)^2+3/4+1/(4t)}{g^3}>0.
+\]
+Therefore at every fixed smooth interior point of Exp,
+\emph{at a sufficiently fine resolving scale}, the exact Full is worse than Response.
+Part of the geometric contribution to $R$ is compensated by the change of the density,
+while the positive correction remains. This does not contradict the example $u=6$
+of section 6: there the noise taken is larger than the radius of the cross section, and the expansion is not applicable.
+
+The statements require stronger smoothness than the paper's basic endpoint limit.
+The note gives sufficient smoothness conditions and a direct computation of the
+Gaussian moments; here they are not declared a new result of the literature.
+\evidence{https://jmlr.csail.mit.edu/papers/volume8/hein07a/hein07a.pdf}
+{Hein, Audibert, von Luxburg, JMLR 2007, Proposition 22: the original kernel expansion}
+\old{local_geometry_expansion.md}{coefficients, conditions, and exact checks of Exp}
+
+\clearpage
+\heading{B. Checks that did not give a general repair}{Why they were done and what exactly they excluded}
+
+\lead{Is it enough to further optimize the last linear layer? No, in the checked experiment}
+On Spaghetti all hidden features of the VE model were frozen and the weighted
+least-squares problem for the output layer was solved exactly.
+The same 8192 noisy training observations and exact posterior targets were used;
+no LID labels and no new optimization of the whole network.
+The solution is well conditioned, the numerical optimality residual is $2.26\cdot10^{-15}$.
+The training data loss decreased by 3.52\%, but on 256 clean queries at
+$\lambda=.01$ $\mae_d(\widehat F)$ changed only $5.46319\to5.44713$.
+This excludes simple underoptimization of \emph{this layer on this fixed
+problem}, not the possibility of another representation or another loss.
+
+A repeated linear fit only on the 1205 rows with $\lambda\le.03$ decreased
+the corresponding training loss by about 31.7\%.
+The independent noisy posterior error, normalized by $D\lambda^2$, at .01
+became $.117705\to.118934$, and the mean correction $1.60309\to1.66183$.
+A smaller loss of the chosen subproblem by itself again did not give the needed repair.
+\old{model_convex_head_report.md}{exact fit of the output layer}
+\old{fine_head_report.md}{the negative fine-scale fit}
+
+\lead{Will training the network to return a clean point to itself help? Only partly}
+To the fixed VE loss a penalty
+$\norm{\widehat b_\lambda(X)-X}^2$ was added at fine scales $\lambda\le.03$.
+This is a modified objective: the exact posterior even at a clean $X$ is not always equal to $X$.
+It was checked only where the known correct shift is extremely small.
+Both branches made 1024 identically organized full-batch updates with LR $2\cdot10^{-5}$;
+the means of the last 256 weight states were compared.
+
+On 256 Spaghetti queries at .01 the mean correction dropped
+$1.54685\to.76992$, and $\mae_d(\widehat F)$ $5.19119\to4.66923$.
+But $\mae(\widehat R,R)$ grew $3.66311\to3.90157$.
+The answer became closer to the correct point without a sufficient repair of the derivatives.
+At the same time one erroneous \emph{negative} contribution to the trace approached zero:
+part of the deterioration of the final trace is a loss of the previous error compensation,
+not a deterioration of every element of the Jacobian.
+\old{model_clean_anchor_report.md}{the penalty, its normalization, and the full decomposition of the result}
+
+\lead{Will extrapolation over two scales remove the leading error? Not here}
+For $T=\widehat R$ or $\widehat F$ we checked
+\[
+ G_\lambda=\frac{q^2T_\lambda-T_{q\lambda}}{q^2-1},\qquad q=10^{1/4}.
+\]
+For $T_\lambda=d+a\lambda^2+O(\lambda^4)$ this cancels the quadratic error.
+But on three fresh VP posterior models Full worsened at all eight neighbouring
+pairs of scales. The data were not in a regime reliably described by this single
+coefficient. This is a negative experiment, not a refutation of the algebra itself.
+\old{adjacent_richardson.md}{a fixed extrapolation without fitting the coefficient}
+
+\clearpage
+\heading{B.1. Random inputs, rendered models, and the derivative matrix}{Results that are easy to wrongly merge with the main table}
+
+\lead{Why not average the predictions at noisy points?}
+This is a separate checked operation. For eight fixed $z_j\sim N(0,I)$:
+\[
+ g_\lambda(x)=\frac1{16}\sum_{j=1}^8
+ \left[\widehat b_\lambda(x+\lambda z_j)+
+       \widehat b_\lambda(x-\lambda z_j)\right].
+\]
+We differentiated $g$ with respect to the original $x$, keeping $z_j$ fixed;
+the correction was computed as $\norm{g(x)-x}^2/\lambda^2$.
+This is 16 calls instead of one, not a more accurate computation of the former function.
+As a control the same operation was applied to the exact posterior.
+
+On 64 Spaghetti queries at $\lambda=1$ for a good VP posterior model
+$\mae_d(F)$ grew $.13152\to.93473$.
+Even for the exact posterior the operation gave $.05972\to.42138$.
+For VP noise at .316 it helped: $.46398\to.31770$.
+Hence a benefit on individual bad models does not justify a universal
+smoothing: it changes both the network error and the correct operator itself.
+\old{model_jitter_report.md}{paired noises, the control of the exact operator, and all four scales}
+
+\lead{What there was on the old rendered models}
+These are rectified models in $D=784$, not the fresh VP models in $D=30$.
+Two passes were checked on 64 queries and nine scales.
+For rendered Spiral Full worsened at all nine; for rendered Spaghetti
+it improved at seven, but at $\lambda=.01$:
+\[
+ \overline R:11.372\to7.119,\quad
+ \overline C:9.524\to24.062,\quad
+ \mae_d(F):19.896\to30.181.
+\]
+The response decreased, but the correction grew more strongly.
+These numbers do not contradict the improvement of the fresh VP Spaghetti in section 13:
+a different model, data representation, and set of queries.
+\old{model_rendered_composition_report.md}{the rendered check and the limitations of transfer}
+
+\lead{Why the sum of the diagonal is not enough for diagnosing a model}
+A correct trace does not yet mean a correct Jacobian. Positive and negative
+errors can cancel. Therefore the full matrices were additionally checked,
+their action along the true curve and across it, and also the spectra.
+This is an oracle diagnostic on synthetic data, not automatically available on real data.
+
+For example, for VP noise Spaghetti at $\lambda=.01778$ on 256 queries the mean squared
+Frobenius error of the full Jacobian relative to the exact one was
+$ .139286$ for one pass, $.011231$ for two, and $.012076$
+for the calibrated residual step. The latter can win on the chosen
+scalar LID and at the same time not be the best over the whole matrix.
+A good denoising direction also does not guarantee the right length of the
+normal step or the right sum of many small derivatives.
+\old{model_jacobian_spectrum_report.md}{spectra and errors of the full Jacobians}
+\old{residual_step_interpretation.md}{the exact numbers of the Jacobian error for three functions}
+\old{normal_bundle_review.md}{a check of the normal and tangent directions}
+
+\clearpage
+\heading{B.2. How the scheduler story relates to this}{What carries over from the previous study, and what is not an explanation of the correction}
+
+In the controlled posterior-FM comparison the clean problem was posed in the coordinates
+$y=X+\lambda Z$, but the network saw $\alpha_s(\lambda)y$.
+For rectified $\alpha_s=(1+\lambda)^{-1}$, for VP
+$\alpha_s=(1+\lambda^2)^{-1/2}$.
+The physical scales, the target, the $\log\lambda$ conditioning, and the error units were matched.
+What remained was the difference between the amplitudes of the input and of the required output.
+
+The baseline and the checked matched variants were
+\[
+ \widehat b_s(y,\lambda)=N_\theta(\alpha_s y,\log\lambda),\qquad
+ \widehat b_s^{\rm matched}(y,\lambda)
+ =\frac{H_\theta(\alpha_s y,\log\lambda)}{\alpha_s}.
+\]
+In the second the network learned to predict $\alpha_s X$; to preserve
+the original problem, its squared error was divided by $D\alpha_s^2\lambda^2$.
+Thus the known inverse scaling no longer had to be
+recovered inside the trainable function. This is a change of parameterization,
+not a replacement of the Gaussian noising by another law.
+
+On two affine laws the paired matched and crossed checks
+showed a real effect of this factor. But on the product of circles
+it did not remove the dimension error. This implies neither a universal
+superiority of VP nor that the whole correction problem reduces to a single scale.
+Nor can the revealed effect be taken as proof of precisely a lack of network width
+without a separate check of the width.
+
+\lead{What the earlier ``4\% of the error gives 92\% of the compression'' meant}
+It referred to a distinguished component of the error near the edge and its contribution
+to \emph{one trial parameter update}, after which the change of the
+scale of the predictions was measured. This is not a share of the final LID error, not a share of the correction,
+and not a result of the whole training trajectory. The splitting of the vector entering the backward pass
+helps to measure how a particular component acts through the
+fixed Jacobian of the network; it does not mean that each part separately
+arises in the unmodified original training problem.
+
+Such a check can exclude individual explanations, but did not itself complete the
+causal explanation of the whole training history. In particular, the earlier assumption
+that rectified localizes the edge correction worse was not confirmed by the checked
+indicator. Therefore in the main part of this report these percentages are not used
+as proof of the cause of the response/correction tradeoff.
+
+\takeaway{A useful general lesson: an identical population posterior does not make
+all trainable parameterizations identical. But to explain a bad LID one must
+show which values or derivatives are wrong in the specific
+case, and then test the repair of that error. The name of the scheduler does not replace this.}
+\evidencelocal{notes/fm_scheduler_cause_20260906/RESULTS.md}
+{the outcome of the previous scheduler study, its limitations, and the crossed experiments}
+
+\clearpage
+\heading{C. Connections to other problems and why one cannot average just anything}{Additional intuition; none of these connections gives a free LID selector}
+
+\lead{1. Why Full is related to the change of the density under noising}
+Denote the density of $Y_\lambda$ by $p_\lambda(y)$ and its score
+by $s_\lambda(y)=\nabla_y\log p_\lambda(y)$.
+For a Gaussian channel at fixed $y$:
+\begin{align}
+ b_\lambda(y)-y&=\lambda^2s_\lambda(y),\label{eq:tweedie}\\
+ R&=D+\lambda^2\Delta_y\log p_\lambda(y),\quad
+ C=\lambda^2\norm{s_\lambda(y)}^2,\label{eq:scoreRC}\\
+ F&=D+\partial_{\log\lambda}\log p_\lambda(y).
+ \label{eq:densityscale}
+\end{align}
+In \eqref{eq:densityscale} the scale changes with the query held fixed.
+At an interior point of a smooth $d$-surface the density is approximately proportional to
+$\lambda^{-(D-d)}$: the tube widens in $D-d$ normal directions.
+Therefore the derivative returns $-(D-d)$, and adding $D$ leaves $d$.
+At a finite scale the density has additional geometric terms.
+\old{oracle_report.md}{the relation of the endpoint readout, the density, and the finite scale}
+
+\lead{2. Averaging Full over the noisy population returns D, not d}
+From $F(y)=\E[\norm{X-y}^2\mid Y=y]/\lambda^2$ it follows that
+\[
+ \E_{Y\sim p_\lambda}F(Y)=
+ \frac{\E\norm{X-Y}^2}{\lambda^2}=D.
+\]
+Here \emph{both the clean data and the added noise} are averaged over their joint
+law. This is not the statement $\E_ZF(x+\lambda Z)=D$ for each fixed $x$.
+In the flat example the noisy query is displaced from the plane by the normal part of the noise;
+its correction accounts for the square of this displacement and returns the extra $D-d$.
+Changing the query to a noisy one is not simply increasing the number of Monte Carlo probes
+of the same clean point readout.
+\old{noisy_full_identity.md}{the exact conditions of averaging and the difference from jitter}
+
+\lead{3. Response is also a normalized uncertainty of recovery}
+The mean of $R(Y)$ over genuine noisy observations equals
+$\E\norm{X-b(Y)}^2/\lambda^2$, that is, the minimum mean-squared
+recovery error divided by the noise variance.
+This connects the trace not with an abstract ``number of active neurons''
+but with the remaining uncertainty of the clean signal.
+
+There is also an information-theoretic form. If $\gamma=\lambda^{-2}$ and
+$I(\gamma)=I(X;\sqrt\gamma X+Z)$ is the mutual information in nats,
+then for a finite second moment of the data
+\[
+ 2\frac{d I(\gamma)}{d\log\gamma}=\E_Y R_\lambda(Y).
+\]
+This is a global I--MMSE relation, not a pointwise LID formula of a clean $x$.
+\evidence{https://arxiv.org/pdf/cs/0412108}{Guo, Shamai, Verd\'u: I--MMSE for the vector Gaussian channel}
+
+\clearpage
+\heading{C.1. SURE and the limit of the information of a single point}{Similar expressions answer different questions}
+
+\lead{SURE: the same summands, but the coefficients and the goal are different}
+For a sufficiently regular denoiser $h$ define
+$R_h(y)=\tr Jh(y)$, $C_h(y)=\norm{h(y)-y}^2/\lambda^2$.
+For Gaussian noise Stein's estimate gives
+\[
+ \E_Y\big[C_h(Y)+2R_h(Y)-D\big]
+ =\frac{\E\norm{h(Y)-X}^2}{\lambda^2}.
+\]
+In contrast to the preceding covariance identities, $h$ need not be the exact
+posterior mean. This is an equality of \emph{expectations} under conditions of
+integrability; a separate value at a clean $x$ is neither its LID
+nor its known recovery error. Therefore the familiar form of SURE
+does not justify an arbitrary choice between $R$ and $R+C$.
+\evidence{https://www.stat.cmu.edu/~ryantibs/papers/lassodf-aos.pdf}
+{Tibshirani and Taylor, Section 2.1: divergence, degrees of freedom, and SURE}
+
+\lead{A counterexample: identical values and derivatives, the opposite choice}
+This is an exact construction, not an experiment on a trained network.
+Set $D=2$, $\lambda=1$ and the clean query $x=(0,0)$.
+
+\textbf{Law A.} The first coordinate $X_1\sim N(0,3)$.
+Independently of it, $X_2$ equals 0 or $a$.
+Choose $p=4/9$, $a=\sqrt{.6}/p$ and the prior odds of the upper line
+equal to $[p/(1-p)]\exp(a^2/2)$.
+The Gaussian condition $Y=0$ then makes its posterior probability equal to $p$.
+For a query on the lower line the local dimension equals 1.
+
+\textbf{Law B.} The full two-dimensional Gaussian with covariance $3I_2$
+and mean $(0,\sqrt{.6}/.75)$. At the same query the local dimension is 2.
+
+For both laws a direct computation gives
+\[
+ b(0)=(0,\sqrt{.6}),\qquad
+ \Cov(X\mid Y=0)=Jb(0)=.75I_2.
+\]
+For law A the second variance equals $p(1-p)a^2=.75$;
+the first for both equals $3/(3+1)=.75$.
+Hence for both $R=1.5$, $C=.6$, $F=2.1$.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Law & True $d$ & $|R-d|$ & $|F-d|$\\
+\midrule
+Two separate lines & 1 & .5 & 1.1\\
+Full Gaussian & 2 & .5 & .1\\
+\bottomrule
+\end{tabular}
+\end{center}
+Not only R/C but even the entire Jacobian at a single point and scale coincides.
+Neither the size of the correction, nor its direction, nor the spectrum of this matrix
+can always distinguish these two cases. Other scales or data
+can distinguish them; the restriction concerns precisely the stated local information.
+\old{identifiability.md}{the construction, the numerical check, and the admissible additional data}
+
+\clearpage
+\heading{D. The complete selected Response}{The paired table to section 15; the same split, but each readout's own scale}
+
+Here $\mae_d(R)$ is given, not Full. All 1000 original clean test points;
+for each of the six fixed VP models: one pass, two passes,
+and the calibrated residual step. Each variant separately selected $\lambda$
+from nine values by the Response MAE on 1000 validation points.
+The method of fitting the coefficient $\eta$ is the same as in section 14.
+
+The cells give the MAE, the selected $\lambda$, and where needed $\eta$.
+An asterisk marks the edge of the grid. $d$ is the geometric local dimension,
+not the rank of the global linear space.
+
+{\small\input{selected_response.tex}}
+
+\lead{How to compare with the Full table}
+The tables compare two completed selection procedures.
+The scales of Response and Full may differ: one cannot subtract their MAEs
+and call the difference ``the error of the correction''. For an analysis of a specific mechanism
+one needs the same queries, function, and scale, as in sections 7 and 13.
+
+Spiral shows the difference especially well: two passes improve the selected
+Response of both models, but worsen the selected Full of both models.
+This is not a contradiction. Both the Jacobian and the position of the answer changed;
+adding the square of the second change can cancel the benefit of the first.
+
+For Exp noise, on the contrary, both modifications worsen the selected Response,
+but improve the selected Full. This is yet another reason not to regard a single readout
+as a direct estimate of the quality of the whole learned geometry.
+
+The original mechanistic checks used 256 of these queries.
+On extension to all 1000 the choices were not recomputed.
+The remaining 744 are their disjoint complement; this is a coverage check
+of the original test split, not a new blind test or retraining.
+All the original $X$ already took part in the previous noisy-test check.
+
+\takeaway{The confirmed practical result is several improvements of specific
+models that are robust to extending the number of queries, especially Spaghetti.
+Not confirmed are the universality of the repair, independence from training,
+and the choice of the right scale without dimension labels.}
+\old{model_selected_test_coverage_report.md}{all 36 frozen variants and the groups 256/744/1000}
+
+\clearpage
+\heading{E. What remains open}{Not a program of new runs, but the exact boundaries of the current answer}
+
+\lead{The full cause in training and the local mechanism are not the same thing}
+We distinguished errors of values and of derivatives and in several cases changed
+the training so as to repair the predicted defect.
+But we did not recover the single cause of the entire preceding trajectory of each
+network. Neither finite capacity, nor LayerNorm, nor the scheduler is established
+as a universal source of all observed errors.
+``Repairable by such an operation'' is stronger than a correlation but weaker than a full history of origin.
+
+\lead{What can be checked without an oracle, but not yet declared solved}
+From the clean training data one can build Gaussian-weighted means
+and covariances near the same query and scale. Two disjoint halves
+of the data would give a control of the stability of such support.
+Upon agreement one may suspect a systematic network error;
+if the weight concentrates on a single point, the reference cannot be considered resolved.
+This is a proposal, not a repair measured here.
+Replacing the network by such a kernel estimator would be a new method with access to data,
+not a free improvement of a pretrained model.
+
+There is also a natural target for the next repair: improve the wrong
+derivatives where they are measured, preserving the correct finite-scale shift.
+But forbidding the whole correction or pulling every clean $x$ to itself
+would be wrong at the boundary and on curved pieces.
+The first moment regularization did not meet this requirement;
+there are no results of the next experiment in this report.
+
+\lead{How far the conclusions cover the paper}
+The covariance interpretation and the nonnegative correction of this report apply
+to an independent additive \emph{Gaussian} local channel.
+For the more general interface of the paper the separate correction is written through
+$(b-y)^\top\nabla\log p$; without Tweedie it need not be a squared norm
+and need not be nonnegative.
+It is precisely these Gaussian intuitions that cannot be automatically declared proven
+for all non-Gaussian endpoint kernels.
+
+Gaussian-source rectified flow with independent mixing of the endpoints
+does not by itself give a non-Gaussian local kernel:
+after division by $\alpha$ what remains is $X+\lambda Z$.
+The nonlinearity of the learned field does not change this fact about the chosen channel.
+Transfer to new real models, Schr\"odinger bridges, and other kernels requires
+separate data; robotics and new normalizing-flow experiments were not carried out
+within this analysis.
+
+\lead{What it makes sense to take into the paper now}
+The substantive parts are the distinction between finite-scale geometry and model error,
+the separation of the errors of the posterior mean and of its Jacobian, and the positive
+and negative results of specific interventions.
+Large audit tables and implementation checks are needed for reproducibility,
+but do not replace explanation. This report is a research foundation,
+not a ready formulation of a new universal method.
+
+\clearpage
+\heading{E.1. Sources and verification of this version}{What was recomputed on 9 September, and what was carried over from the frozen studies}
+
+\lead{A fresh check of the numbers without new experiments}
+The script \texttt{build\_evidence.py} reads the saved
+arrays and rebuilds the tables and the figure. It does not load a model for a new
+forward pass, does not retrain, does not fit coefficients, and does not create new random
+queries. The following were re-verified:
+
+\begin{itemize}\setlength{\itemsep}{1pt}
+ \item all 36 frozen variants of the selected readouts: the actual functions,
+ components, and the MAE on the groups of 256, 744, and 1000 queries;
+ \item 135 model--scale rows of the original atlas: $F=R+C$,
+ the errors relative to the exact posterior, and the decomposition of the correction error;
+ \item all nine scales of two passes on three fresh VP posterior models;
+ \item the variation identity over the 16 saved states for Spaghetti and Exp
+ at two learning rates;
+ \item the selected test/validation errors of both branches of the moment regularization,
+ their frozen scale indices, and the original predictions;
+ \item the values and components of all saved 401-scale Exp curves
+ from which the figure of section 8 is built.
+\end{itemize}
+The number of numerical cross-checks, the tolerances, and the SHA256 of the inputs are recorded in
+\texttt{verification.json} (written by the script).
+Separate deterministic checks of the formulas, including the integration of the
+spherical posterior, are in
+\texttt{formula\_verification.json}.
+These cross-checks verify the consistency of the saved results;
+they are not a new independent reproduction of the training.
+
+\lead{Other results and the provenance of the data}
+The description of each intervention was reconciled with its specialized note,
+and the main protocol details with the corresponding sources and artifacts.
+Not every old table was re-run through a network.
+The historical checks of quadrature, of the full Jacobians, and of the optimizer-state replay
+have their own receipts in the original directories; they are not called a fresh audit
+merely because they are mentioned here.
+
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Topic & Where to look for details\\
+\midrule
+Laws, checkpoints, split & \texttt{notes/response\_full\_20260907/model\_inventory.md}\\
+Exact geometry & \texttt{notes/response\_full\_20260907/oracle\_causal\_summary.md},
+ \texttt{local\_geometry\_expansion.md}\\
+All model errors & \texttt{notes/response\_full\_20260907/error\_atlas/all\_scales.csv}\\
+General map of the old analysis & \texttt{notes/response\_full\_20260907/README.md}\\
+Regularization and its gradients & \texttt{notes/response\_full\_moment\_20260907/README.md},
+ \texttt{offspan\_gradient.md}\\
+Numbers and the build of this version & \texttt{numbers.json},
+ \texttt{verification.json}, \texttt{README.md}\\
+\bottomrule
+\end{tabularx}
+
+\takeaway{The old reports, the paper, the experiment code, and the checkpoints are preserved.
+The new version removes ambiguous notation and explicitly corrects the earlier
+generalizations; it does not rewrite the history of results retroactively.}
+
+\end{document}

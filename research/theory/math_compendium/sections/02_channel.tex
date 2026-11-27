@@ -1,0 +1,224 @@
+\section{The additive channel: three exact identities}
+\label{sec:channel}
+
+\subsection{Smoothing and two definitions of the estimator}
+
+Let $X\sim\mu$, and let the noise $Z$ be independent of $X$ with density
+$K\ge0$, $K\in C^1(\R^D)$,
+$\int_{\R^D}K(z)\,\dd z_1\cdots\dd z_D=1$. We observe
+\begin{equation}
+ Y_\eps=X+\eps Z,\quad
+ K_\eps(w)=\eps^{-D}K(w/\eps),\quad
+ \rho_\eps(r)=\Int{\mu}{K_\eps(r-u)}.
+ \label{eq:channel}
+\end{equation}
+The factor $\eps^{-D}$ follows from the substitution $w=\eps z$:
+$\dd w_1\cdots\dd w_D=\eps^D\dd z_1\cdots\dd z_D$.
+Below, $\dd z$ under an ordinary coordinate integral abbreviates
+$\dd z_1\cdots\dd z_k$, where $k$ is the number of coordinates of the domain of integration.
+The Jacobian of the substitution keeps the integral of the density equal to one.
+Even if $\mu$ has no density, $Y_\eps$ does.
+Set
+\begin{equation}
+ b_\eps(r)=\frac{\Int{\mu}{uK_\eps(r-u)}}{\rho_\eps(r)},\qquad
+ s_\eps(r)=\nabla_r\log\rho_\eps(r),
+ \label{eq:posterior}
+\end{equation}
+and define
+\begin{equation}
+ \boxed{F(r,\eps)=D+\partial_{\log\eps}\log\rho_\eps(r)},\qquad
+ \boxed{R(r,\eps)=\tr J_rb_\eps(r)}.
+ \label{eq:two-readouts}
+\end{equation}
+In the paper the first number is called density / Full; the second is Response.
+These are names of two formulas in our setting, not two more definitions
+of dimension. Below, for fixed $r,\eps$ we abbreviate them to $F$ and $R$.
+Formula \eqref{eq:two-readouts} defines two \emph{finite-scale}
+numbers. The definition of $d(x)$ in \eqref{eq:local-dimension} stays the same.
+At finite $\eps$ these numbers may differ from each other and from
+$d(x)$. In Section~\ref{sec:theorem} it will be proved that
+under A1--A3 $F(x,\eps)\to d(x)$; for
+$R(x,\eps)\to d(x)$ an additional condition is required.
+The error of replacing the exact $b_\eps$ by a network is treated in
+Section~\ref{sec:errors}.
+
+Intuition for the first formula: a mass of order $\eps^d$ is multiplied
+by a kernel height of order $\eps^{-D}$, that is,
+$\rho_\eps(x)\asymp\eps^{d-D}$.
+For the second formula we expect the reconstruction to pass
+tangent displacements and suppress normal ones.
+This is so far motivation, not a proof.
+
+\subsection{The exact conditional law of the displacement}
+
+For fixed $r,\eps$ introduce
+\[
+ Z_r=\frac{r-X}{\eps},\qquad
+ \psi_K(z)=\nabla\log K(z)=\frac{\nabla K(z)}{K(z)}
+ \quad\text{for }K(z)>0.
+\]
+$Z_r$ is considered under the condition $Y_\eps=r$.
+Its posterior generally differs from the original law $K$.
+If $K$ vanishes, the identities can be read through integrals of
+$\nabla K$; the values of $\psi_K$ on a region of posterior measure zero are immaterial.
+We assume finiteness of the needed moments,
+$\rho_\eps(r)>0$ and admissibility of differentiation under the integral.
+
+\subsection{Derivative in the scale}
+
+In the integral we fix $r$ and the clean point $u$, and write $z=(r-u)/\eps$.
+Then $\partial_{\log\eps}z=-z$ and
+\begin{align}
+ \partial_{\log\eps}\{\eps^{-D}K(z)\}
+ &=\eps^{-D}[-DK(z)-z^\top\nabla K(z)]\notag\\
+ &=\eps^{-D}K(z)[-D-z^\top\psi_K(z)].
+\end{align}
+Integrating, dividing by $\rho_\eps(r)$ and adding $D$ give
+\begin{equation}
+ \boxed{F(r,\eps)=\E[-Z_r^\top\psi_K(Z_r)\mid r].}
+ \label{eq:stein-scale-notes}
+\end{equation}
+This is an exact equality at any positive scale. The derivative
+in the scale has turned into the mean radial derivative of the kernel.
+
+\subsection{Derivative in the observation}
+
+Now we fix $\eps,u$ and vary $r$. Since $J_rz=I_D/\eps$,
+$\nabla_r K_\eps(r-u)=\eps^{-D-1}\nabla K(z)$.
+From the definition of the score:
+\begin{equation}
+ \boxed{s_\eps(r)=\eps^{-1}\E[\psi_K(Z_r)\mid r].}
+ \label{eq:stein-score-notes}
+\end{equation}
+The gradient of the logarithm of a mixture is the mean of the gradients of the logarithms of the components
+with \emph{posterior weights} that depend on the observation.
+
+\subsection{Jacobian of the reconstruction: the quotient rule}
+
+Denote $N(r)=\Int{\mu}{uK_\eps(r-u)}$.
+Differentiating $b=N/\rho$, we obtain
+\begin{align}
+ Jb_\eps(r)
+ &=\eps^{-1}\left\{
+ \E[X\psi_K(Z_r)^\top\mid r]
+ -\E[X\mid r]\E[\psi_K(Z_r)\mid r]^\top\right\}\notag\\
+ &=\eps^{-1}\Cov(X,\psi_K(Z_r)\mid r)\notag\\
+ &=-\Cov(Z_r,\psi_K(Z_r)\mid r).
+ \label{eq:stein-jac-notes}
+\end{align}
+The last line uses $X=r-\eps Z_r$ and the constancy of $r$
+inside the conditional covariance. The derivative of the posterior normalization
+gives a product of means that must not be lost.
+
+Taking the trace and expanding the covariance:
+\begin{align}
+ R(r,\eps)
+ &=\E[-Z_r^\top\psi_K(Z_r)\mid r]
+   +\E[Z_r\mid r]^\top\E[\psi_K(Z_r)\mid r]\notag\\
+ &=F(r,\eps)-(b_\eps(r)-r)^\top s_\eps(r).
+\end{align}
+Consequently,
+\begin{equation}
+ \boxed{F(r,\eps)=R(r,\eps)
+ +(b_\eps(r)-r)^\top s_\eps(r).}
+ \label{eq:decomposition-notes}
+\end{equation}
+The correction is the inner product of the reconstruction displacement and the score.
+Denote it $C=(b-r)^\top s$; then the main relation is written $F=R+C$.
+For a general kernel its sign is not fixed.
+The equality requires neither a manifold, nor a limit, nor radiality of $K$.
+
+\subsection{The Gaussian case: Tweedie, covariance and FLIPD}
+
+If $K(z)=(2\pi)^{-D/2}\exp(-\norm z^2/2)$, then $\psi_K(z)=-z$.
+This is the density of the standard multivariate normal distribution
+(\sref{normal}). The formula for the conditional mean below is known as
+the Tweedie formula: \sref{tweedie}.
+The three previous identities simplify:
+\begin{align}
+ b_\eps(r)&=r+\eps^2s_\eps(r),\label{eq:tweedie-notes}\\
+ Jb_\eps(r)&=\frac{\Cov(X\mid r)}{\eps^2},\label{eq:covariance-notes}\\
+ F(r,\eps)&=\frac{\E[\norm{X-r}^2\mid r]}{\eps^2}.
+ \label{eq:gaussian-second-moment}
+\end{align}
+Differentiating the first formula in $r$:
+$Jb_\eps=I_D+\eps^2Js_\eps$.
+The trace gives $R=D+\eps^2\diver s_\eps$.
+The correction equals $\eps^2\norm{s_\eps}^2$.
+Thus
+\begin{align}
+ \boxed{F(r,\eps)
+ =D+\eps^2\bigl(\diver s_\eps(r)+\norm{s_\eps(r)}^2\bigr)}
+ &=\tr Jb_\eps(r)+\frac{\norm{b_\eps(r)-r}^2}{\eps^2}.
+ \label{eq:flipd-canonical}
+\end{align}
+This is the FLIPD formula in canonical coordinates.
+Its original formulation: \sref{flipd}.
+It coincides with the decomposition of the second moment into the sum of the variance and the squared mean:
+\[
+ R=\tr\Cov(Z_r\mid r),\quad
+ C_\eps=\norm{\E[Z_r\mid r]}^2,\quad
+ F=R+C_\eps.
+\]
+The exact Gaussian $Jb$ is symmetric and nonnegative definite.
+For an arbitrary kernel this does not follow from the mixed covariance.
+Even the exact values at a finite scale need not lie in $[0,D]$.
+
+\subsection{The same result from the heat equation}
+
+Set $a=\eps^2$ and $h_a(w)=(2\pi a)^{-D/2}e^{-\norm w^2/(2a)}$.
+The heat equation and the meaning of its kernel: \sref{heat}.
+Direct differentiation gives $\partial_a h_a=\frac12\Delta h_a$.
+Convolution with $\mu$ preserves the equality, hence
+$\partial_a\rho_{\sqrt a}=\frac12\Delta\rho_{\sqrt a}$.
+Since $\partial_{\log\eps}=2a\partial_a$,
+\[
+ \partial_{\log\eps}\log\rho_\eps
+ =\eps^2\frac{\Delta\rho_\eps}{\rho_\eps}
+ =\eps^2(\diver s_\eps+\norm{s_\eps}^2).
+\]
+From this the coefficient and the squared score are directly visible.
+The heat equation applies to the Gaussian kernel; it cannot be applied
+to a Student kernel or to an arbitrary trajectory of densities.
+
+\subsection{A fully solvable example: Gaussian data on a plane}
+\label{sec:gaussian-example}
+
+Let $X=UW$, $U^\top U=I_d$,
+$W\sim\mathcal N(0,\diag(\tau_1^2,\ldots,\tau_d^2))$.
+Complete $U$ by a normal basis $N$ and write $r=Ur_T+Nr_N$.
+In tangent coordinate $i$ the posterior density is proportional to
+\[
+ \exp\left[-\frac{w_i^2}{2\tau_i^2}
+           -\frac{(r_{T,i}-w_i)^2}{2\eps^2}\right].
+\]
+Completing the square in $w_i$, we find the mean $a_i r_{T,i}$ and the variance
+$\eps^2a_i$, where $a_i=\tau_i^2/(\tau_i^2+\eps^2)$.
+Hence
+\begin{align}
+ b_\eps(r)&=U\diag(a_i)r_T,\quad
+ Jb_\eps=U\diag(a_i)U^\top,\quad R=\sum_i a_i,\\
+ C_\eps(r)&=\sum_i\frac{\eps^2r_{T,i}^2}{(\tau_i^2+\eps^2)^2}
+             +\frac{\norm{r_N}^2}{\eps^2}.
+ \label{eq:affine-example}
+\end{align}
+On the support $r=x=Ux_T$ the normal part is zero:
+$R\to d$, $C_\eps\to0$, $Jb_\eps\to P_T$.
+For $r=x+\eps Nz_N$ the correction additionally contains $\norm{z_N}^2$,
+which does not vanish. The location of the query relative to the data is essential.
+
+The density at the point $0$ equals
+\[
+ \rho_\eps(0)=(2\pi)^{-D/2}\eps^{-(D-d)}
+      \prod_{i=1}^d(\tau_i^2+\eps^2)^{-1/2}.
+\]
+Its logarithmic derivative plus $D$ is indeed equal to $\sum_i a_i$.
+This is an independent check of signs and powers of the scale.
+
+\key{For a Gaussian, Full equals the mean squared distance of the possible
+clean $X$ to the observation $r$, divided by $\eps^2$.
+Response equals the mean squared distance of the same $X$ to their posterior
+mean, divided by $\eps^2$.
+These centers do not always coincide. At a boundary the difference remains even with
+perfect training and vanishing noise.}
+\src{Setting, decomposition of the density estimator, proof of the Stein identities, Gaussian diffusion / FLIPD: eq:stein-scale, eq:stein-score, eq:stein-jacobian, eq:master-decomposition, eq:gaussian-flipd.}

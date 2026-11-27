@@ -1,0 +1,97 @@
+\documentclass[11pt,a4paper,oneside]{article}
+\usepackage[margin=23mm,top=22mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,longtable,tabularx,array,enumitem}
+\usepackage{graphicx,xcolor,fancyhdr,microtype}
+\usepackage{needspace}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{pdftitle={LID mathematics: definitions and complete derivations},pdfauthor={Study notes on the working paper},pdfsubject={Complete LID theory: definitions with references, theorems and proofs}}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diver}{\operatorname{div}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\sym}{\operatorname{sym}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\ip}[2]{\left\langle#1,#2\right\rangle}
+\newcommand{\given}{\,\middle|\,}
+\newcommand{\resp}{R}
+\newcommand{\dens}{F}
+\newcommand{\Int}[2]{\int\! {#2}\,\dd #1}
+\newcommand{\pM}{p_{\mathcal M}}
+\newcommand{\src}[1]{\par\smallskip{\footnotesize\color{black!60}\textbf{Correspondence to the paper.} #1}\par\smallskip}
+\newcommand{\key}[1]{\par\medskip\noindent\fcolorbox{blue!30!black}{blue!3}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{#1}}\par\medskip}
+\newcommand{\addendum}[1]{\par\smallskip\noindent\textbf{Supplementary note / clarification.} #1\par\smallskip}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=*}
+\setcounter{tocdepth}{2}
+\allowdisplaybreaks[2]
+\emergencystretch=3em
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Mathematics of local intrinsic dimension}
+\fancyhead[R]{\small Study notes}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\input{sources}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\vspace*{18mm}
+{\huge\bfseries LID mathematics\par}
+\vspace{6mm}
+{\LARGE Definitions, assumptions\par and complete derivations\par}
+\vspace{12mm}
+{\large A detailed self-contained set of notes\par on the paper\par\medskip
+\textit{From FLIPD to Endpoint Generative Families:\\ A Unified Theory of Local Intrinsic Dimension}}
+\vspace{12mm}
+\key{For a reader familiar with linear algebra, multivariable derivatives and basic probability. Measure theory, local geometry, conditional distributions, transport equations and bridges are introduced in the text before they are used.}
+\vfill
+Basis: the sources of \texttt{paper/eng/main.tex} and of all attached appendices, frozen on 19 September 2026. Concept sources and the revision of the exposition: 20 September 2026. A snapshot of the sources and their checksums accompany the notes.
+
+Full coverage: foundations and the general theorem, local geometry, diffusions, flow matching, non-Gaussian noise, Schr\"odinger bridges, normalizing flows, errors and computational recipes. All thirteen sections are kept. At the start, the probability of a set, the density in coordinates, the dimension of a manifold and the local dimension of a distribution are defined separately. The relation between the last two is proved under explicitly stated conditions. Finite-scale formulas and errors of a trained model are treated separately. Tables of measured results are not reprinted; the definitions of their metrics are included.
+\par\vspace{7mm}
+{\large 20 September 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{sections/01_foundations}
+\clearpage\input{sections/02_channel}
+\clearpage\input{sections/03_theorem}
+\clearpage\input{sections/04_geometry}
+\bigskip\input{sections/05_diffusion}
+\bigskip\input{sections/06_flow_matching}
+\clearpage\input{sections/07_student}
+\clearpage\input{sections/08_bridges}
+\clearpage\input{sections/09_normalizing_flows}
+\clearpage\input{sections/10_errors}
+\clearpage\input{sections/11_curvature}
+\clearpage\input{sections/12_practice}
+\bigskip\input{sections/13_coverage}
+\end{document}

@@ -1,0 +1,490 @@
+\section{What is measured and which tools are needed}
+\label{sec:foundations}
+
+We need to establish what exactly is computed from a generative model and under
+what conditions the result coincides with the dimension of the data. For this we
+first specify the data distribution, then define its local characteristic,
+and only after that derive the formulas available through the model.
+The main chain is:
+\[
+ \begin{gathered}
+ \text{local mass}\longrightarrow\text{smoothed density}\\
+ \longrightarrow\text{derivative in the scale}\longrightarrow\text{model output}.
+ \end{gathered}
+\]
+A parallel chain uses the conditional mean of the clean data and its Jacobian.
+Up to Section~\ref{sec:errors} the formulas refer to the exact distribution and
+the exact conditional mean. A trained network approximates the latter.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Notation & Which object it denotes\\
+\midrule
+$D$ & Number of coordinates of a data vector: $X\in\R^D$.\\
+$m$ & Dimension of the manifold: $m=\dim\mathcal M$.\\
+$d(x)$ & Decay exponent of the probability of a small ball around $x$;
+the exact definition is given below.\\
+$R(x,\eps),F(x,\eps)$ & Response and Full: two numbers from the exact noised
+distribution at a positive scale $\eps$.\\
+$R_\theta(x,\eps),F_\theta(x,\eps)$ & Their approximations
+obtained from a trained model.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Equalities between these objects require proof. Introducing the notation
+does not assert them.
+In a computation with a fixed point and scale we simply write $R,F,C$;
+$C=F-R$ denotes the correction. The index $\theta$ appears only when
+the error of the network is discussed. A random trace estimate is denoted $T_L$,
+where $L$ is the number of probe vectors. Dependences are indicated at the
+definition of the quantities and when different points or scales are compared.
+
+\subsection{A distribution is defined on sets}
+\label{sec:measure-definition}
+
+Let $X$ be a random vector in $\R^D$. Its distribution $\mu$ is a function
+of Borel sets, that is, of sets from the smallest family
+containing the open sets and closed under complements
+and countable unions:
+\[
+ \mu(A)=\PP(X\in A),\qquad \mu(\R^D)=1.
+\]
+For pairwise disjoint $A_1,A_2,\ldots$ we have
+$\mu(\bigcup_i A_i)=\sum_i\mu(A_i)$. This is countable additivity.
+From now on all sets in the argument of a measure are assumed measurable.
+These are the standard definitions of a probability measure and of Borel sets:
+\sref{probability}. The distribution of a random vector is defined in
+\sref{randomvariable}.
+
+If $X$ has a density $p$ on $\R^D$, its meaning is fixed by the
+equality \emph{for every set} $A$:
+\begin{equation}
+ \mu(A)=\int_{\R^D}\mathbf1_A(u)p(u)\,\dd u_1\cdots\dd u_D,
+ \qquad \int_{\R^D}p(u)\,\dd u_1\cdots\dd u_D=1.
+ \label{eq:ambient-density-sets}
+\end{equation}
+Here $\mathbf1_A(u)$ equals one for $u\in A$ and zero otherwise;
+the integrals are taken in ordinary Cartesian coordinates.
+For example, for a curve in $\R^3$ the three-dimensional volume of the curve is zero.
+A distribution concentrated on it has no three-dimensional density:
+formula \eqref{eq:ambient-density-sets} would give zero for the whole curve.
+The distribution $\mu(A)$ itself is nevertheless well defined.
+
+\subsection{Dimension of a manifold; length and area in coordinates}
+\label{sec:coordinate-area}
+
+The dimension $m$ of a manifold is the number of real coordinates in its
+local chart. Definitions of a manifold, a chart and a smooth structure:
+\sref{manifold}, \sref{smooth}. In these notes the data lie in $\R^D$, so a special case
+is needed: an \emph{embedded $C^k$ submanifold}.
+Locally it is given by a regular $C^k$ parametrization with $m$
+parameters; equivalently, after a choice of coordinates it is the graph of a
+$C^k$ function from $\R^m$ to $\R^{D-m}$
+(\sref{submanifold}). The words ``curve'' and ``surface'' below denote
+such submanifolds; they do not introduce a separate kind of dimension.
+
+Let a piece of an $m$-dimensional submanifold be given by a one-to-one $C^1$ parametrization
+$\phi:\Omega\subset\R^m\to\mathcal M$ with a continuous inverse,
+where the matrix $D\phi(z)$ has rank $m$.
+Denote
+\begin{equation}
+ G_\phi(z)=D\phi(z)^\top D\phi(z),\qquad
+ J_\phi(z)=\sqrt{\det G_\phi(z)}.
+ \label{eq:area-jacobian-definition}
+\end{equation}
+The matrix $G_\phi$ consists of inner products of the tangent vectors
+$\partial_i\phi$. The squared volume of the parallelepiped spanned by these vectors equals
+the determinant of their Gram matrix. Hence $J_\phi$ is the factor converting
+volume in the parameters $z$ into area of the image.
+The Gram matrix and this area factor: \sref{area}.
+
+The area of a part of the surface is defined by a function of the set $A$:
+\begin{equation}
+ \sigma_{\mathcal M}(A)
+ =\int_\Omega \mathbf1_A(\phi(z))J_\phi(z)\,\dd z_1\cdots\dd z_m.
+ \label{eq:surface-measure-sets}
+\end{equation}
+Here we assume for the moment that $\mathcal M=\phi(\Omega)$.
+If there are several charts, we split the surface into disjoint
+measurable parts, each lying in one chart, and add
+their areas. In this way overlaps are not counted twice.
+The usual change-of-coordinates formula shows that the result does not depend
+on the chosen regular chart.
+
+For a curve $\phi(t)$ we get $J_\phi(t)=\norm{\phi'(t)}$, for a surface
+in $\R^3$ we get $J_\phi(s,t)=\norm{\partial_s\phi\times\partial_t\phi}$.
+In all formulas above the argument of $\sigma_{\mathcal M}$ is a set.
+The tangent space at a point $x=\phi(z)$ is spanned by the columns of
+$D\phi(z)$: $T_x\mathcal M=\operatorname{im}D\phi(z)$.
+Its orthogonal complement is called the normal space.
+The equivalent definition through velocities of curves: \sref{tangent}.
+
+\subsection{How the density on the surface relates to the density of the parameters}
+
+A scalar function $\pM(u)\ge0$ is called the density of the data with respect to
+surface area if for every $A$
+\begin{equation}
+ \mu(A)=\int_\Omega \mathbf1_A(\phi(z))\pM(\phi(z))J_\phi(z)
+                  \,\dd z_1\cdots\dd z_m.
+ \label{eq:surface-density-sets}
+\end{equation}
+On a patch covering the whole data law the normalization is written
+\begin{equation}
+ \int_\Omega \pM(\phi(z))J_\phi(z)\,\dd z_1\cdots\dd z_m=1.
+ \label{eq:surface-normalization-coordinates}
+\end{equation}
+If we first generate parameters $Z$ with an ordinary density $\pi(z)$
+and then set $X=\phi(Z)$, then
+\begin{equation}
+ \pi(z)=\pM(\phi(z))J_\phi(z),\qquad
+ \pM(\phi(z))=\pi(z)/J_\phi(z).
+ \label{eq:parameter-density}
+\end{equation}
+Consequently, a uniform choice of the parameter gives a constant density
+with respect to length or area only when $J_\phi$ is constant.
+
+\begin{example}[A parabola, uniform in the parameter]
+Let $T$ be uniform on $[-1,1]$, $X=\phi(T)=(T,T^2)$. Then
+\[
+ J_\phi(t)=\sqrt{1+4t^2},\qquad
+ \pM(\phi(t))=\frac{1}{2\sqrt{1+4t^2}}.
+\]
+Therefore for any $A\subset\R^2$
+\[
+ \mu(A)=\frac12\int_{-1}^1\mathbf1_A(t,t^2)\,\dd t,
+ \qquad
+ \int_{-1}^1\pM(\phi(t))J_\phi(t)\,\dd t=1.
+\]
+The area factor cancels exactly with the factor in the surface
+density. This check is needed when a posterior computation uses
+nodes in the surface parameters.
+\end{example}
+
+\subsection{What the Hausdorff measure denotes}
+\label{sec:hausdorff-definition}
+
+For an arbitrary set the geometric area can be defined
+without a smooth parametrization. For an integer $m\ge1$ let $\omega_m$ be the usual
+$m$-dimensional volume of the unit ball. Set
+\begin{equation}
+ \mathcal H^m(A)=\lim_{\delta\downarrow0}
+ \inf_{\substack{A\subset\bigcup_i U_i\\ \operatorname{diam}U_i\le\delta}}
+ \sum_i\omega_m\left(\frac{\operatorname{diam}U_i}{2}\right)^m.
+ \label{eq:hausdorff-set-definition}
+\end{equation}
+The infimum is taken over countable covers; the diameter is the supremum of distances
+between two points of the set. As $\delta$ decreases there are fewer admissible covers,
+so the limit exists, possibly equal to infinity.
+On Borel sets this is a measure. For $m=0$ the counting measure is used.
+The chosen normalization gives the usual volume on an $m$-dimensional plane.
+
+For a smooth surface the area formula states
+\[
+ \mathcal H^m(A\cap\mathcal M)=\sigma_{\mathcal M}(A),
+\]
+where the right-hand side is already defined by the coordinate integral
+\eqref{eq:surface-measure-sets}. In computations on smooth data below
+we use this coordinate integral. The construction
+\eqref{eq:hausdorff-set-definition} is needed for the section on non-smooth
+rectifiable sets. The area formula is a result of geometric analysis that we
+use; its general non-smooth version is not reproved here.
+The definition of $\mathcal H^m$ with the same normalization: \sref{hausdorff};
+the area formula: \sref{area}.
+
+\subsection{Local dimension of a distribution and its relation to the manifold}
+\label{sec:pointwise-dimension-definition}
+
+Fix $x$ in the support of the distribution: every open ball around $x$
+has positive probability. For $r>0$ define
+\[
+ B(x,r)=\{u:\norm{u-x}\le r\},\qquad M_x(r)=\mu(B(x,r)).
+\]
+
+\begin{definition}[Local, or pointwise, dimension of a distribution]
+If the following limit exists, we set \emph{by definition}
+\begin{equation}
+ \boxed{d(x):=\lim_{r\downarrow0}\frac{\log M_x(r)}{\log r}.}
+ \label{eq:local-dimension}
+\end{equation}
+\end{definition}
+This is a standard definition: \sref{localdimension}.
+The source defines the lower and, in Remark 6.15, the upper local dimensions;
+$d(x)$ is their common value when they coincide.
+In these notes the distribution $\mu$ is fixed, so we do not add it
+to the index of $d$. The definition specifies a characteristic of the distribution
+at a point; the existence of the limit is a separate question.
+The value $+\infty$ is allowed; the theorems of these notes treat
+a finite exponent.
+If the limit does not exist, a single number $d(x)$ is not defined by this formula.
+The lower and upper limits are possible, but the theorems below require stronger
+conditions of local regularity.
+
+The meaning of the definition is visible on a power law for the mass.
+If $M_x(r)=c r^a(1+o(1))$, where $c>0$ and $a\ge0$, then
+\[
+ \frac{\log M_x(r)}{\log r}
+ =a+\frac{\log c}{\log r}+\frac{\log(1+o(1))}{\log r}
+ \longrightarrow a.
+\]
+Here $\log r\to-\infty$, while the two numerators on the right are bounded.
+Consequently $d(x)=a$: the constant factor does not affect the exponent.
+
+The following statement explains when the exponent of the probability of a small
+ball coincides with the dimension of the manifold.
+\begin{proposition}[A positive density gives $d(x)=\dim\mathcal M$]
+Suppose that near $x$ the data lie on an embedded $C^1$ submanifold $\mathcal M$ of dimension
+$m$, the point $x$ is interior, and the density $\pM$ from
+\eqref{eq:surface-density-sets} is continuous at $x$ with $0<\pM(x)<\infty$.
+Then the local dimension of the distribution equals the dimension of the manifold:
+\begin{equation}
+ \boxed{d(x)=m=\dim\mathcal M.}
+ \label{eq:manifold-mass-dimension}
+\end{equation}
+\end{proposition}
+\begin{proof}
+It suffices to obtain $M_x(r)=\pM(x)\omega_m r^m+o(r^m)$.
+For $m=0$ the point is locally isolated and has positive mass,
+so the conclusion follows immediately. For $m\ge1$ choose tangent coordinates:
+$\phi(z)=x+Uz+\eta(z)$, $U^\top U=I_m$, $\eta(z)\perp\operatorname{im}U$,
+$\eta(0)=0$, $D\eta(0)=0$.
+Then $\norm{\phi(z)-x}/\norm z\to1$, $J_\phi(z)\to1$ and
+$\pM(\phi(z))\to\pM(x)$. For any small $\delta>0$ and sufficiently
+small $r$, the preimage of the ball contains the ball of radius $r/(1+\delta)$ in
+$\R^m$ and is contained in the ball of radius $r/(1-\delta)$.
+The integrand $\pM(\phi(z))J_\phi(z)$ tends uniformly to $\pM(x)$
+in these shrinking balls. Squeezing the integral between their volumes, we first
+let $r\to0$, then $\delta\to0$. This gives the stated asymptotics
+of the mass; substituting into the definition gives $d(x)=m$.
+\end{proof}
+
+On a smooth boundary the same computation gives half of a tangent ball:
+the coefficient $\omega_m$ is replaced by $\omega_m/2$, the exponent remains $m$.
+At an arbitrary singular point such a derivation requires a separate analysis.
+
+\begin{example}[The mass exponent may differ from the dimension of the support]
+On the segment $[-1,1]\subset\R$ take the density $p(t)=3t^2/2$.
+It is normalized but vanishes at the point $0$. For $0<r<1$
+\[
+ M_0(r)=\int_{-r}^r\frac32t^2\,\dd t=r^3,
+ \qquad d(0)=3.
+\]
+Here the support is a one-dimensional segment and $D=1$,
+while the pointwise dimension of the distribution at zero equals three.
+The condition $\pM(x)>0$ of the previous proposition is essential.
+\end{example}
+
+If $\mu(\{x\})=p>0$, then $M_x(r)\to p$ and $d(x)=0$.
+If the ordinary $D$-dimensional density is continuous and positive at $x$,
+then \eqref{eq:manifold-mass-dimension} with $m=D$ gives $d(x)=D$.
+
+There is also a definition through the local slope
+$\lim_{r\downarrow0}rM_x'(r)/M_x(r)$.
+Its agreement with \eqref{eq:local-dimension} requires additional conditions.
+In Section~\ref{sec:oscillation} the ratio of logarithms converges,
+while the derivative of the smoothed density continues to oscillate.
+
+\subsection{Integral with respect to a measure}
+\label{sec:integration-operator}
+
+For data on a surface the ordinary coordinate integrals are already sufficient.
+The general theorem also uses atoms, mixtures and limiting measures, for which
+a single smooth chart may not exist. We define the needed operation directly
+through the values of the measure on sets.
+
+Let $\eta$ be a nonnegative measure. For a simple function
+$s=\sum_{i=1}^n a_i\mathbf1_{A_i}$, where the $A_i$ are pairwise disjoint
+and $a_i\ge0$, set
+\[
+ \Int{\eta}{s}:=\sum_{i=1}^n a_i\eta(A_i).
+\]
+For $a_i=0$ the corresponding term is taken to be zero.
+For a nonnegative measurable $f$ define
+\begin{equation}
+ \Int{\eta}{f}:=\sup\{\Int{\eta}{s}:s\text{ simple},\ 0\le s\le f\}.
+ \label{eq:integral-operator-definition}
+\end{equation}
+For a sign-changing $f$ with finite $\Int{\eta}{|f|}$ we take the difference of
+the values on $f_+=\max(f,0)$ and $f_-=\max(-f,0)$.
+A vector and a matrix are integrated componentwise.
+This is the definition of the Lebesgue integral: \sref{integral}.
+In the notation $\Int{\eta}{f}$ the symbol $\dd\eta$ indicates with respect to
+which measure the integral is taken. It does not denote a derivative of the measure or
+a covector. The measure itself still takes a set: $\eta(A)$.
+The integration operation takes a function $f$ and a measure $\eta$ and returns a
+number defined by formula~\eqref{eq:integral-operator-definition}.
+If we write $f(u)$, then $u$ is the variable of this function.
+
+The needed forms of evaluation follow from the definition:
+\begin{align}
+ \Int{\mu}{f}&=\E[f(X)],&&X\sim\mu,\notag\\
+ \Int{\mu}{f}&=\sum_i p_i f(x_i),&&\mu(A)=\sum_i p_i\mathbf1_A(x_i),\notag\\
+ \Int{\mu}{f}&=\int_\Omega f(\phi(z))\pM(\phi(z))J_\phi(z)
+                          \,\dd z_1\cdots\dd z_m
+ &&\text{in the case of \eqref{eq:surface-density-sets}.}
+ \label{eq:integral-evaluation}
+\end{align}
+For a non-probability $\eta$ the value $\Int{\eta}{1}$ may differ
+from one or be infinite. Normalized averages then require
+a separate division by the finite positive mass.
+
+\subsection{Conditional distribution and optimal prediction}
+
+Let an observation $Y$ with known $X=u$ have density $Q(y\mid u)$.
+For $y$ with $0<p_Y(y)<\infty$ define the probability of each set $A$
+after the observation:
+\begin{equation}
+ \begin{aligned}
+ p_Y(y)&=\Int{\mu}{Q(y\mid u)},\\
+ \mu_y(A):=\PP(X\in A\mid Y=y)
+ &=\frac{\Int{\mu}{\mathbf1_A(u)Q(y\mid u)}}{p_Y(y)}.
+ \end{aligned}
+ \label{eq:bayes}
+\end{equation}
+This is the Bayes formula, allowing singular data.
+The definition of a conditional distribution: \sref{conditional};
+its defining property is verified directly below.
+It specifies a normalized measure: for $A=\R^D$ the numerator equals the denominator.
+For any $C$ in the space of observations the integral
+$\int_C\mu_y(A)p_Y(y)\,\dd y$ equals $\PP(X\in A,Y\in C)$.
+This is exactly the property that defines the conditional distribution for a continuous $Y$;
+a ratio of probabilities of the events $Y=y$ is not used here.
+
+On a parametrized surface the posterior mean is computed by an ordinary integral:
+\begin{equation}
+ b(y)=
+ \frac{\int_\Omega \phi(z)Q(y\mid \phi(z))\pi(z)\,\dd z_1\cdots\dd z_m}
+      {\int_\Omega Q(y\mid \phi(z))\pi(z)\,\dd z_1\cdots\dd z_m},
+ \quad \pi(z)=\pM(\phi(z))J_\phi(z).
+ \label{eq:posterior-coordinate-form}
+\end{equation}
+For the parabola above, $\phi(t)=(t,t^2)$, $\pi(t)=1/2$, and the limits of integration
+are from $-1$ to $1$. Substituting a Gaussian or Student kernel changes only $Q$;
+the distribution of the data parameters remains the same.
+
+The conditional mean $b(y)=\E[X\mid Y=y]$ is called the posterior mean, or
+the denoiser. With a finite second moment it minimizes the mean squared
+error (\sref{leastprediction}). For any prediction $f(y)$:
+\begin{align}
+ \E[\norm{X-f(y)}^2\mid y]
+ &=\E[\norm{X-b(y)+b(y)-f(y)}^2\mid y]\notag\\
+ &=\E[\norm{X-b(y)}^2\mid y]+\norm{b(y)-f(y)}^2.
+ \label{eq:regression-pythagoras}
+\end{align}
+The cross term vanishes because $\E[X-b(y)\mid y]=0$.
+The first summand cannot be removed by a prediction that uses only $y$;
+the second is the error of the prediction itself. This computation explains the
+training targets of diffusion, FM and bridges.
+
+A positive weight on the squared error that depends only on the observed
+$y,t$ does not change the optimal conditional mean.
+A weight that depends on the hidden $X$ in general does change it.
+
+\subsection{Jacobian, trace, divergence and score}
+
+The Jacobian of a map $b:\R^D\to\R^D$ (\sref{jacobian}) is defined by
+\[
+ [Jb(r)]_{ij}=\frac{\partial b_i(r)}{\partial r_j},
+ \qquad b(r+h)=b(r)+Jb(r)h+o(\norm h).
+\]
+Column $j$ shows the change of all outputs under a displacement of the input along axis $j$.
+Trace and divergence:
+\[
+ \tr A=\sum_i A_{ii},\qquad \diver b=\sum_i\partial_i b_i=\tr Jb.
+\]
+The gradient of a scalar $f$ is the vector $\nabla f$,
+the Hessian is the matrix of second derivatives,
+the Laplacian is its trace: $\Delta f=\sum_i\partial_i^2f$
+(\sref{laplacian}).
+For a positive density $p$ its \emph{score}
+$s(r)=\nabla\log p(r)=\nabla p(r)/p(r)$
+indicates the direction of local growth of the log density.
+It is a vector, not a probability and not a scalar quality score.
+Definitions of matrix derivatives and of the trace: \sref{matrixcalculus};
+the score in generative models: \sref{score}.
+
+Two rules are used constantly:
+\begin{equation}
+ \diver(pv)=p\,\diver v+v^\top\nabla p,\qquad
+ \frac{\Delta p}{p}=\diver s+\norm s^2.
+ \label{eq:calculus-rules}
+\end{equation}
+The second is obtained by differentiating $\nabla p=ps$.
+For a vector numerator $N$ and a scalar $p$ the quotient rule reads
+\[
+ J(N/p)=\frac{JN}{p}-\frac{N(\nabla p)^\top}{p^2}.
+\]
+The orientation of the outer product gives the matrix indices ``output, input''.
+
+\subsection{Covariance and projector}
+
+For vectors $U,V$
+\[
+ \Cov(U,V)=\E[(U-\E U)(V-\E V)^\top],\qquad
+ \Cov(U)=\Cov(U,U).
+\]
+The mixed covariance is usually not symmetric. For the ordinary covariance
+\begin{equation}
+ \tr\Cov(U)=\E\norm{U-\E U}^2,\qquad
+ \E\norm{U-r}^2=\tr\Cov(U)+\norm{\E U-r}^2.
+ \label{eq:bias-variance}
+\end{equation}
+The variances of the coordinates add up; independence of the coordinates is not needed.
+If the columns of $U\in\R^{D\times d}$ are orthonormal,
+$P_T=UU^\top$ is the orthogonal projector onto their linear span $T$:
+$P_T^2=P_T$, $\tr P_T=\rank P_T=d$.
+The projection preserves tangent directions and removes normal ones.
+A more general projector may be oblique:
+\[
+ A=\begin{pmatrix}I_d&B\\0&0\end{pmatrix},\qquad A^2=A,\quad \tr A=d.
+\]
+A normal displacement of the input can then produce a tangent displacement of the output
+through $B$. A projector need not be symmetric.
+Definitions of covariance and of a projector: \sref{covariance}, \sref{projector}.
+
+\subsection{Scale, derivatives and limits}
+
+The width of the noise in data coordinates is denoted $\eps>0$.
+For a model with its own time $t$ we often write $\lambda_t$.
+For a single channel, $\eps=\lambda_t$.
+If $a=\log\eps$, then
+\begin{equation}
+ \partial_a=\eps\partial_\eps,\qquad
+ \frac{\dd}{\dd t}f(\eps(t))
+ =\kappa_t\partial_{\log\eps}f,\quad
+ \kappa_t=\partial_t\log\eps(t).
+ \label{eq:clock}
+\end{equation}
+For example, $\partial_{\log\eps}\log(\eps^c)=c$.
+The derivative with respect to the variance $\eps^2$ differs by a factor of two:
+$\partial_{\log\eps}=2\partial_{\log(\eps^2)}$.
+
+The symbols $O$ and $o$ have their standard meaning (\sref{asymptotic}): $f=O(g)$ means $|f|\le C|g|$ for a sufficiently small scale;
+$f=o(g)$ means $f/g\to0$. From $f(\eps)\to0$ it does not follow that
+$\eps f'(\eps)\to0$. For example,
+\[
+ f(\eps)=\eps\sin(1/\eps),\qquad
+ \eps f'(\eps)=\eps\sin(1/\eps)-\cos(1/\eps).
+\]
+That is why the paper controls the densities and their derivatives separately.
+
+For passing a limit under the integral the following rule suffices:
+if $f_n\to f$ almost everywhere and $|f_n|\le g$ for one function with
+$\Int{\eta}{g}<\infty$, then
+$\Int{\eta}{f_n}\to\Int{\eta}{f}$ (dominated convergence; \sref{dominated}).
+For a derivative a local majorant for $|\partial_t f_t|$ suffices:
+if $f_t$ is differentiable almost everywhere, then
+$\partial_t\Int{\eta}{f_t}=\Int{\eta}{\partial_t f_t}$.
+The majorant is needed near each positive $t$, not necessarily
+uniformly up to the singular $t=0$.
+
+When the measure itself changes, we split the integral into a ball of radius $R$ and a tail.
+On the ball local convergence works; the tail must be small
+\emph{uniformly} in the scale. This is the idea of uniform integrability,
+stated precisely in Section~\ref{sec:theorem}; for the definition of uniform integrability for probabilities see \sref{uniformintegrability}.
+
+\key{Distinguish the random clean point $X$, the fixed query $x$,
+a possible observation $r$ and the mean prediction $b_\eps(r)$.
+Computing $b_\eps(x)$ means feeding the clean point as the value of the observation
+into the model with positive noise. This is not the condition ``the real noise turned out to be zero''.}
+\src{Main setting; notation of the mathematical appendices. Here the basic operations used in the paper are spelled out.}

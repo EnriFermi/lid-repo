@@ -1,0 +1,293 @@
+\section{From formula to computation: scales, metrics and ready-made recipes}
+\label{sec:practice}
+
+\subsection{The minimal Gaussian posterior-readout algorithm}
+
+Fix a clean query $x$, a positive physical scale $\lambda$,
+a model, and a number of probes $L$.
+First build a differentiable function of the canonical posterior
+$q(r)=b_\theta(r)$ via a suitable adapter; the scale $\lambda$ is already fixed.
+Then compute
+\[
+ R_L=\frac1L\sum_{\ell=1}^L\xi_\ell^\top J_rq(x)\xi_\ell,\qquad
+ C_\theta=\norm{q(x)-x}^2/\lambda^2,\qquad
+ F_L=R_L+C_\theta.
+\]
+For small $D$ one can compute the exact trace instead of probes.
+For Student the last step is replaced by \eqref{eq:student-final};
+for an NF the log density is used instead of the posterior.
+
+All input and output transformations must stay inside the
+differentiable graph. For the spatial derivative $\lambda$ is
+fixed; for the scale derivative the canonical $x$ is fixed.
+Batch normalization with dependence between samples, random dropout masks,
+and a mixed-up score/velocity can change the measured function.
+To estimate the deterministic field the network is used in evaluation mode.
+
+A good check of the chain rule: compare $Jq(x)\xi$ with
+$[q(x+h\xi)-q(x-h\xi)]/(2h)$ for several $h$.
+Too large an $h$ gives an approximation error, too small an $h$ gives
+subtraction of close numbers. This check assesses the implementation of the derivative,
+not the quality of the learned $q$.
+
+\subsection{All active benchmark readouts in one table}
+
+In the table $x$ is always in normalized-data coordinates,
+and $N_\theta$ is the raw native output. After $q$ is built the Gaussian rows
+use $R_L,C_\theta,F_L$ of the previous subsection.
+Rows with one model and different readouts are statistically dependent.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.23\linewidth}>{\raggedright\arraybackslash}p{.69\linewidth}@{}}
+\toprule
+Method & Canonical function for the readout\\
+\midrule\endhead
+VP diffusion &
+$q(x)=x+\lambda N_\theta(\alpha x,t)$,
+$\alpha=(1+\lambda^2)^{-1/2}$, $t$ from \eqref{eq:vp-inverse};
+target $-Z$.\\[5pt]
+VE diffusion &
+$q(x)=x+\lambda N_\theta(x,t)$,
+$t=\log(\lambda/0.01)/\log5000$; target $-Z$.\\[5pt]
+Rectified flow &
+$q(x)=tx+(1-t)N_\theta(tx,999t)$,
+$t=(1+\lambda)^{-1}$; target $X-Z$.\\[5pt]
+Trigonometric flow &
+$q(x)=\alpha^2x+(2\beta/\pi)N_\theta(\alpha x,t)$,
+$\beta=\lambda\alpha$,
+$t=2\arctan(1/\lambda)/\pi$.\\[5pt]
+Student t-Flow &
+$q(x)=x-sN_\theta(tx,1-t)$,
+$s=\lambda\sqrt{3/5}$, $t=(1+s)^{-1}$.
+Response $=\tr Jq$; Full from \eqref{eq:student-final}, $\nu=5$.\\[5pt]
+Brownian DSB &
+$q(x)=x+\tau b_+(x,T-\tau)$,
+$\tau=\lambda^2/2$, $T=0.2$.
+The increment output is first converted to a drift.\\[5pt]
+Scale-NF &
+$D+\partial_{\log\lambda}\log p_\theta(x\mid\lambda)$;
+primary is the five-node slope below. No posterior is needed.\\[5pt]
+Log-noise velocity &
+$q(x)=x-N_\theta(x,\log\lambda)$; target $\lambda Z$.\\[5pt]
+Log-noise posterior &
+$q(x)=N_\theta(x,\log\lambda)$; target $X$.\\[5pt]
+Rectified posterior &
+$q(x)=N_\theta(x/(1+\lambda),\log\lambda)$; target $X$.\\[5pt]
+VP posterior &
+$q(x)=N_\theta(x/\sqrt{1+\lambda^2},\log\lambda)$; target $X$.\\
+\bottomrule
+\end{longtable}
+The last four rows are the control
+parameterizations specified in the work. In particular, trigonometric velocity and VP posterior
+do not have the same native training target.
+
+\subsection{Scale-NF and LIDL: derivation of OLS5}
+
+A single conditional NF provides
+$\ell(a)=\log p_\theta(x\mid e^a)$.
+The relation between dimension and the slope of the log of the smoothed density underlies
+LIDL (\sref{lidl}). Least squares: \sref{ols}.
+The exact fixed-readout $D+\ell'(a)$ can be replaced by a locally fitted
+slope. With centers $a_k=a+kh$, $k=-2,-1,0,1,2$,
+minimize
+\[
+ \sum_{k=-2}^2[\ell(a_k)-c-\beta(a_k-\bar a)]^2.
+\]
+The conditions that the derivatives with respect to $c,\beta$ vanish give
+$c=\bar\ell$ and
+$\beta=\sum(a_k-\bar a)(\ell_k-\bar\ell)/
+             \sum(a_k-\bar a)^2$.
+Symmetry gives $\bar a=a$, $\sum k=0$, $\sum k^2=10$:
+\begin{equation}
+ \boxed{d_5(x,\lambda)
+ =D+\frac{\sum_{k=-2}^2 k\log p_\theta(x\mid\lambda e^{kh})}{10h}.}
+ \label{eq:ols5}
+\end{equation}
+Here $d_5$ denotes the five-node dimension estimate; this is a local
+notation for this numerical recipe. In the protocol $h=0.05$.
+These are five evaluations of the \emph{same} model under neighboring conditions,
+not five different models.
+A Taylor expansion shows
+\[
+ \beta=\ell'(a)+\frac{17}{30}h^2\ell'''(a)+O(h^4)
+\]
+under sufficient smoothness: $\sum k^4=34$,
+hence the coefficient $34/(6\cdot10)=17/30$.
+Smoothing the slope introduces a finite stencil bias.
+For a fixed $h$ there is no error on an exact power-law dependence,
+but for an arbitrary trained curve OLS5 and autograd need not coincide.
+Their errors are also correlated, since the model is common.
+
+If $\ell=\ell^*+e$, the slope error equals
+$\sum k e(a+kh)/(10h)$.
+Close values of the log likelihood do not by themselves guarantee
+a small slope error.
+The whole stencil must stay within the admissible trained range of scales.
+
+\subsection{Choosing the working scale}
+
+In practice $\lambda\to0$ is unavailable; an operating point is needed.
+A geometric grid of $J$ candidates:
+\[
+ \lambda_j=\lambda_{\min}
+ \left(\frac{\lambda_{\max}}{\lambda_{\min}}\right)^{j/(J-1)},
+ \quad j=0,\ldots,J-1.
+\]
+In the current protocol $J=29$, but the ranges differ:
+\[
+\begin{array}{c|c}
+ {\rm VP}&[1/256,\ 152.1669703]\\
+ {\rm VE}&[0.01,\ 50]\\
+ {\rm RF}&[1/256,\ 999]\\
+ {\rm DSB}&[\sqrt{0.02},\sqrt{0.4}]\\
+ {\rm trig,\ Student,\ NF,\ controls}&[1/256,\ 64].
+\end{array}
+\]
+Within one model the indices are comparable by the definition of the grid;
+across models the same index does not mean the same physical width.
+
+When holdout dimensions are known one selects
+\begin{equation}
+ j^*=\arg\min_j\frac1{n_{\rm hold}}
+ \sum_i|\widehat d(x_i,\lambda_j)-d_i|.
+ \label{eq:supervised-scale}
+\end{equation}
+Tie resolution is fixed: if equal up to $10^{-12}$
+the smaller scale is taken. The test set does not enter this selection.
+The dependent Response inherits the chosen Full scale.
+This is a supervised choice on the task, not an algorithm that needs no LID labels.
+
+The Kneedle algorithm (\sref{kneedle}) finds the bend of a curve, not the minimum of the true error.
+For a decreasing convex curve one normalizes
+$u_j=(\log\lambda_j-\min\log\lambda)/(\max\log\lambda-\min\log\lambda)$
+and $y_j=(d_j-\min d)/(\max d-\min d)$,
+then considers the deviation $(1-y_j)-u_j$ from the diagonal.
+Local maxima and a sensitivity threshold determine candidates
+for the knee. The mere presence of such a maximum is not a theorem about LID.
+The exact library implementation in the paper: kneed 0.8.6, sensitivity 1,
+convex/decreasing, offline, linear interpolation, axis $\log\lambda$.
+
+The pointwise protocol is applied to each query curve.
+If there is no knee, $D$ is returned; a detected end of the grid is retained.
+For E1/E5 the rule is different: the mean holdout curve of the reference model is taken,
+the search starts after its global maximum, at least three points are needed,
+and a boundary knee is rejected. Failure means that no choice is made for the whole group,
+not an automatic substitution of $D$.
+These are different procedures with different statistical goals.
+
+\subsection{Data normalization and geometric targets}
+
+The data are transformed as $x=(x_{\rm raw}-m)/s$, where $m,s>0$
+are estimated on the optimizer-fit part, and $s$ is the common coordinate RMS.
+Such an invertible affine transformation preserves the local dimension.
+But $\lambda$ in normalized coordinates corresponds to
+$s\lambda$ in the original ones. If $s$ changes between tasks or training sizes,
+equal numerical $\lambda$ are not equal in physical width in the original units.
+
+A smooth embedding preserves dimension: if
+$x=g(u)$, $u\in\R^d$, $Dg$ has rank $d$, and there are no overlapping branches nearby,
+the image is locally $d$-dimensional. This justifies comparing coefficient/rendered
+representations only under suitable properties of the rendering.
+Adding $k$ independent continuous coordinates gives $d+k$;
+an invertible transformation gives increment zero.
+Discretization, clipping, and overlap can destroy the simple parameter count.
+Therefore the $6k$ parameters of $k$ arrows are a construction target,
+not automatically a proven local dimension of raster images.
+
+The strict known-LID targets of the current artifacts:
+Spiral and Spaghetti are $1$, Funnel is $2$, Crescent is $3$,
+Gaussian4 and Sphere4 (as labeled in the archive) are $5$,
+Uniform is $20$; the diagnostic Gaussian-PCA and Sphere-PCA are
+$20$ and $19$. File names do not replace the dimension of a specific generator:
+Sphere4 in the contract used is built as $S^5$.
+
+\subsection{All mathematical metrics of the experimental part}
+
+Fix a condition $c$ and a method $m$. For $n=n_c$ queries denote
+the predicted dimensions by $z_i$ and the known true ones by $d_i$.
+Then
+\begin{align}
+ {\rm MAE}_{mc}&=\frac1n\sum_i|z_i-d_i|,\\
+ {\rm Bias}_{mc}&=\frac1n\sum_i(z_i-d_i),\\
+ {\rm RMSE}_{mc}&=\sqrt{\frac1n\sum_i(z_i-d_i)^2}.
+\end{align}
+MAE measures the ordinary size of the error, Bias its mean sign,
+and RMSE penalizes large outliers more strongly. Standard definitions: \sref{accuracy}.
+For a constant nonzero $d_c$ the relative error is
+$r_{mc}={\rm MAE}_{mc}/|d_c|$.
+
+Let $\mathcal S$ be the set of suites and $\mathcal C_{s,r}$ the conditions
+of suite $s$ in representation $r$. The final quantity of the paper is
+\begin{equation}
+ E_{m,r}=\exp\left[
+ \frac1{|\mathcal S|}\sum_{s\in\mathcal S}
+ \frac1{|\mathcal C_{s,r}|}\sum_{c\in\mathcal C_{s,r}}
+          \log(1+r_{mc})\right]-1.
+ \label{eq:aggregate}
+\end{equation}
+This is a geometric average of $1+r$ with equal weights over suites,
+after which one is subtracted. Zero means zero errors.
+The letter $R$ here stands for aggregate, not for the Response of earlier sections.
+Arrows is excluded from this strict aggregate and is reported separately as a raw MAE.
+
+Range-validity is the fraction of query predictions that are finite and fall into $[0,D]$,
+followed by the minimum over conditions. This is a diagnostic of practical calibration,
+not a mathematical theorem that every exact finite-scale Full lies in this interval.
+Clipping to $[0,D]$ changes the estimator and its error; it must not be introduced silently.
+
+\textbf{E1: robustness to training size.}
+For $n_0=50000$ denote
+$x_n=\log_2(n_0/n)$ and
+$q_n=|\bar d_n-\bar d_{n_0}|/|\bar d_{n_0}|$.
+With a nonzero reference mean:
+\begin{equation}
+ E1_m=\exp\left[
+ \frac1{x_{\max}-x_{\min}}\int_{x_{\min}}^{x_{\max}}
+                          \log(1+q_n)\dd x\right]-1.
+\end{equation}
+Numerically the integral is computed by trapezoids:
+$\sum_j(x_{j+1}-x_j)(f_j+f_{j+1})/2$,
+$f_j=\log(1+q_{n_j})$.
+A constant wrong estimator has E1 equal to zero, so this is not an absolute accuracy.
+For a zero reference mean a separately defined policy is required,
+not a hidden division by a small constant.
+
+\textbf{E5: paired transformations.}
+If a transformation $g$ is supposed to change the dimension by $\Delta_g$:
+\[
+ {\rm MAE}_g^\Delta=\frac1n\sum_i
+ \left|[\widehat d(g(x_i))-\widehat d(x_i)]-\Delta_g\right|.
+\]
+For a group $G$ the aggregate is
+\[
+ E5_{m,G}=\exp\left[\frac1{|G|}\sum_{g\in G}
+                           \log(1+{\rm MAE}_{m,g}^\Delta)\right]-1.
+\]
+The groups $\Delta_g=0$ and $\Delta_g>0$ are kept separate.
+For example, the constant estimate $1$ passes invariance perfectly,
+but at $\Delta=4,8$ gives the aggregate
+$\sqrt{(1+4)(1+8)}-1=\sqrt{45}-1\approx5.708$.
+This shows why three different tasks should not be reduced
+to a single ordinal leaderboard without a substantive goal.
+
+\subsection{Uncertainty and computational cost}
+
+The bootstrap replaces the original sample by a resample of the same size
+with replacement (\sref{bootstrap}). Here the query bootstrap resamples object identifiers,
+keeping the trained model and the chosen scale fixed.
+Paired original/transformed objects and the two representations
+are resampled jointly. In each replicate the metrics are recomputed,
+keeping the suite weights. The resulting intervals describe the randomness
+of the query sample; they do not describe the uncertainty of retraining the network.
+In the text under study training is single-seed, so
+a claim of seed robustness does not follow from such intervals.
+
+The cost of a trace readout is determined by the number of JVP/VJP probes,
+and that of OLS5 by five likelihood evaluations.
+Student also requires the scale derivative of the posterior;
+the current-score SB requires both fields.
+An equal number of optimizer updates does not mean equal FLOPs:
+DSB has two networks and trajectory generation.
+Storing results in fp64 does not make the derivative fp64
+if the network itself and autograd are executed in fp32.
+
+\src{Experimental Protocol, Complete Benchmark Results (mathematical definitions), Automatic Operating-Scale Selection, FM Learning, Population and Numerical Validity Checks.}

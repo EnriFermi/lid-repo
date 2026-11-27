@@ -1,0 +1,243 @@
+\section{Coverage map, notation and limits of the statements}
+\label{sec:coverage}
+
+\subsection{Which fragment of the paper each derivation corresponds to}
+
+The compendium is based on a snapshot of the full English manuscript of 19 September,
+and not on the shortened version of the co-author introduction.
+The main file is \texttt{paper/eng/main.tex},
+including all attached files of \texttt{sections/}.
+The formulas of the current protocol were additionally cross-checked against
+\texttt{docs/native\_methods.md} and \texttt{models/student\_density.py}
+in the frozen version of the experimental repository.
+Git HEAD at the time the sources were frozen:
+\texttt{0216fa501cc6458a784067d6033bdc0f62b1d0e9}.
+The working tree contains uncommitted changes, so a single commit does not determine the text:
+the exact SHA256 of every file read were saved in the accompanying
+\texttt{verification/source\_manifest.json}, and the files themselves in
+\texttt{verification/source\_snapshot/}
+(these verification artifacts are not part of this English copy).
+The present revision of 20 September keeps all thirteen sections
+of the compendium and the map of the mathematical content of this snapshot.
+The definitions, proofs, examples, and computational recipes
+of the previous full revision are preserved. In this revision the definitions are supplied with
+checked references, the statements of the main results are separated from
+their proofs, and the notation for the scalar estimates is simplified to $R,F,C$.
+Supplementary notes to the paper are still marked explicitly.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.50\linewidth}>{\raggedright\arraybackslash}p{.41\linewidth}@{}}
+\toprule
+Content of the primary source & Where it is treated in detail\\
+\midrule\endhead
+Local dimension, measure, convolution, score, posterior &
+Sections \ref{sec:foundations}--\ref{sec:channel}.\\[4pt]
+Density--Response decomposition, three Stein identities &
+Section \ref{sec:channel}, including the quotient rule.\\[4pt]
+Assumptions A1--A3, weighted tails, class K and three errors &
+Section \ref{sec:theorem}.\\[4pt]
+Euler identity, additive / general master theorem, posterior limit &
+Section \ref{sec:theorem}, full proof via four integrals.\\[4pt]
+Non-unique tangents, pointwise dimension and oscillation &
+Subsection \ref{sec:oscillation}.\\[4pt]
+Manifold chart, density asymptotic, rescaled posterior, oblique projector &
+Section \ref{sec:geometry}.\\[4pt]
+Rectifiable supports, separated strata, intersections &
+Section \ref{sec:geometry}.\\[4pt]
+Gaussian boundary corollary and tangent cone theorem &
+Subsection \ref{sec:boundary} and the computations that follow.\\[4pt]
+Adapter principle: coordinates, determinant, time, smooth weight &
+Section \ref{sec:diffusion}.\\[4pt]
+Diffusion / FLIPD, VP/VE and native noise heads &
+Section \ref{sec:diffusion}.\\[4pt]
+Affine FM: response, continuity Full, RF, Gaussian covariance / risk &
+Section \ref{sec:fm}.\\[4pt]
+Trigonometric, log-noise and posterior controls &
+Section \ref{sec:fm}, the table of Section \ref{sec:practice}.\\[4pt]
+Student t-Flow Full from the experimental protocol &
+Section \ref{sec:student}, including the full supplementary derivation.\\[4pt]
+Brownian / generalized SB, potentials, terminal posterior &
+Section \ref{sec:bridges}.\\[4pt]
+SB covariance, risk, current--score, source orientation &
+Section \ref{sec:bridges}.\\[4pt]
+Variable diffusivity and the conditional elliptic extension &
+Section \ref{sec:bridges}.\\[4pt]
+Fixed NF obstruction, CNF regularity, likelihood and material identities &
+Section \ref{sec:nf}.\\[4pt]
+NF gauge, coordinate invariance, encoder formula &
+Section \ref{sec:nf}.\\[4pt]
+Calibrated singular projector, spectral soft rank, counterexamples &
+Section \ref{sec:nf}.\\[4pt]
+Learned errors: FM, SB, NF; plug-in consistency &
+Section \ref{sec:errors}.\\[4pt]
+Hutchinson variance, tangent/normal trace, conditioning &
+Subsection \ref{sec:hutchinson} and the following ones.\\[4pt]
+Empirical target, dequantization, off-support queries &
+Section \ref{sec:errors}.\\[4pt]
+Second-order manifold bias, $II,H,{\rm Ric}$, density variation &
+Section \ref{sec:curvature}.\\[4pt]
+Learning objectives, posterior/Jacobian diagnostics, correction criterion &
+Sections \ref{sec:fm}, \ref{sec:errors}.\\[4pt]
+OLS5, scale selection, metrics, E1, E5, query bootstrap &
+Section \ref{sec:practice}.\\
+\bottomrule
+\end{longtable}
+
+Not reprinted are the numerical result tables, the bibliographic survey,
+the organizational plans of experiments, the ethics and LLM usage statements:
+they add no mathematical derivations.
+The metrics, objectives, scales, and geometric targets of these tables are included.
+Third-party methods merely mentioned in Related Work (for example, DANCo)
+are not declared to be content of the theorems of the paper and are not given here
+invented ``consequences of the general theorem''.
+
+\subsection{Clarifications that must not be lost when reading the draft}
+
+\begin{enumerate}
+ \item $d(x)$ is defined by the mass exponent of a small ball.
+ Equality with the manifold dimension $m$ is proved for a regular
+ surface with a continuous positive density.
+ A1 is an additional assumption from which
+ $d(x)=d$ follows, and then A2--A3 allow one to prove the readout limits.
+ \item In the limiting general formula $\tr A=d+\mathbf m^\top\mathbf g$,
+ whereas the density correction equals $-\mathbf m^\top\mathbf g$.
+ The formulas here keep this sign regardless of the brief
+ verbal description in the draft.
+ \item The exact equality Full = Response + bias--score is proved
+ for an additive channel. The general normal-form theorem guarantees
+ the corresponding limiting relations; finite-scale remainders do not vanish
+ identically for an arbitrary $Q_\eps$.
+ \item The Gaussian covariance and the squared bias do not transfer
+ to an arbitrary radial kernel. The Student Full is derived separately.
+ \item The two sufficient classes of tails in the current appendix
+ do not include Student. The additional check
+ \ref{sec:student-tails} establishes the abstract assumptions
+ for the ideal Student under explicitly stated local conditions.
+ For the truncated PFGM++ this is not a proof.
+ \item The Gaussian trace variance $2d/L$ versus $2(D-d)/L$
+ cannot literally be declared the variance of the Rademacher protocol:
+ its unit contribution is deterministic.
+ \item In the derivation of the second-order correction the scale derivative
+ is controlled separately: a single remainder $o(\eps^2)$ without such control
+ does not permit logarithmic differentiation of the asymptotics.
+ \item The current-score readout of SB and the drift Full coincide in the endpoint limit
+ under regularity of the opposite potential, but may differ
+ at finite time.
+ \item The finite accuracy of the model and a lucky scale selector
+ do not follow from the population theorem. The network, the empirical measure,
+ and noisy data introduce separate errors and an order of limits.
+\end{enumerate}
+
+These clarifications are part of the explanatory exposition. The original manuscript
+was not edited in preparing the compendium.
+
+\subsection{Short glossary of notation}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}p{.67\linewidth}@{}}
+\toprule
+Symbol & Meaning\\
+\midrule\endhead
+$D,\ m,\ d(x)$ & Number of coordinates; dimension of the manifold;
+pointwise mass exponent of the distribution. In the general theorem $d$ is the exponent
+from A1, which is provably equal to $d(x)$.\\
+$X,\mu$ & The clean random point and its law.\\
+$\mu(A),\sigma_{\mathcal M}(A),\mathcal H^m(A)$ & Probability of a set;
+area of its part on the surface; Hausdorff measure of the set.\\
+$\pM,\pi,J_\phi$ & Density with respect to area; density of the chart parameters;
+area factor $\sqrt{\det(D\phi^\top D\phi)}$.
+Relation: $\pi=(\pM\circ\phi)J_\phi$.\\
+$\Int{\eta}{f}$ & Value of the integral of the function $f$ with respect to the measure $\eta$;
+defined by sums in \eqref{eq:integral-operator-definition}.\\
+$x,\ r,\ y$ & A fixed clean query; an observation in data coordinates; an observation in model coordinates.\\
+$\eps,\lambda$ & Physical noise width; for Student in the readout, the coordinate RMS.\\
+$K,Q_\eps$ & Shape of the independent noise and the general conditional channel.\\
+$\rho_\eps,p_t$ & Densities of observations in canonical and native coordinates.\\
+$b_\eps,B_t$ & Conditional mean of the clean data or of the terminal point of the bridge.\\
+$s,\psi_K$ & Score of the marginal density and score of the kernel itself.\\
+$R,F,C$ & Response, Full, and correction: $F=R+C$. The arguments $x,\eps$ are omitted when fixed. In the proof of the general theorem $C$ is a separately declared normalization of the integral.\\
+$R_\theta,F_\theta,b_\theta$ & Values from the trained network; without a subscript, the exact quantities.\\
+$T_L,R_L,F_L$ & Random trace estimate from $L$ probes and the Response and Full values obtained with it.\\
+$J,\tr,\diver$ & Jacobian, trace, divergence.\\
+$\nu_{x,\eps},\nu_x$ & Blown-up data measure and its tangent limit.\\
+$\check\nu,\Pi_x$ & Reflected measure and the limiting noise posterior on the tangent object.\\
+$\mathbf m,\mathbf g$ & Vectors of means of $Z$ and $\psi_K(Z)$ in the limiting
+posterior; the bold $\mathbf m$ is not the manifold dimension.\\
+$T,P_T,P_N$ & Tangent space, tangent and normal projectors.\\
+$\alpha,\beta,a_t,\kappa_t$ & FM coefficients; $\dot\alpha/\alpha$; $\partial_t\log(\beta/\alpha)$.\\
+$v_t$ & Velocity of FM, current of SB, or of CNF in the corresponding section; these fields are not interchangeable.\\
+$b^+,b^-,\gamma,\tau$ & Forward/backward drift of the bridge, reference variance per unit time, remaining time.\\
+$g_\eps,f_\eps,u_\eps$ & NF decoder, inverse encoder, velocity in $\log\eps$.\\
+$II,H$ & Second fundamental form and its unnormalized trace.\\
+$L,\xi$ & Number of trace probes and a single random probe.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Review questions with answers}
+
+\textbf{Why must $D$ be added to the slope?}
+Because the density of a kernel of height $\eps^{-D}$ collects mass $\eps^d$;
+the slope equals $d-D$. This is not a correction for the number of network parameters.
+
+\textbf{Can an exact estimate be fractional or larger than $D$?}
+At a finite scale, yes. For example, the Gaussian Full off the plane
+equals $d+\norm{r_N}^2/\eps^2$ in a locally constant model.
+And $d(x)$ itself can exceed $D$ at an exceptional point:
+the example $p(t)=3t^2/2$ from the first section gives $d(0)=3$ at $D=1$.
+For a smooth surface with a positive continuous density
+the limit equals its integer dimension $m\le D$.
+
+\textbf{Why is the loss small while the LID is bad?}
+The LID involves derivatives. A function can be small in value
+and oscillate rapidly; the example $n^{-1}\sin(n^2u)$ proves this.
+
+\textbf{Why is Full sometimes worse than Response?}
+In the Gaussian formula the correction restores the exact geometric asymmetry,
+but the posterior error also enters the squared bias divided by $\lambda^2$.
+The exact improvement condition is given in \eqref{eq:when-correction-helps}.
+For Student a separate formula \eqref{eq:student-final} is used,
+with the scale derivative of the posterior.
+
+\textbf{Can $\lambda$ be decreased arbitrarily?}
+For the population theorem, under its conditions.
+For a finite sample one may see atoms, for dequantized data $D$,
+for a network growth of the derivative error or leaving the trained range.
+
+\textbf{Why is one NF Jacobian determinant not enough?}
+Different transverse degrees of contraction give the same determinant exponent
+with different endpoint ranks; moreover, the transport gauge is not fixed.
+One needs a density-path readout or additional calibrated-collapse conditions.
+
+\subsection{Sources and method of verification}
+
+The main source is the local working paper and its appendices
+listed above. The compendium unfolds their mathematical proofs;
+the analytic examples are not new training experiments.
+The accompanying script checks the Gaussian/Student identities on finite
+mixtures, the FM schedule conversion, the bridge readout, the NF fixed/material
+distinction, the boundary moments, and the curvature coefficient of a circle.
+The revision additionally checks the coordinate and surface form of the
+posterior on a parabola, the local mass, the normal independence of the Gaussian,
+the effective scale of Student, and the conditional variance of its noise.
+The numerical checks serve to find errors in the algebra; the proofs
+and the conditions of the limits are given in the text.
+
+\subsection{Where to check the definitions}
+
+Every reference below leads to an open source; the same references stand
+next to the first introduction of the concept. For a PDF the specific page
+number of the file is given in the address, and in the label the section, definition, or
+printed page of the source. In Simon's file there are two printed
+pages per PDF sheet, so these numbers differ.
+
+The names Response and Full, the conditions A1--A3, and the class K denote
+constructions of the working paper. They are defined in this compendium and
+are not passed off as additional generally accepted concepts.
+The theorems of the general LID setting are proved here; external sources
+confirm the definitions and results on which these proofs rely.
+
+\input{source_catalog}
+
+The check of the references and their exact locations was carried out on 20 September 2026.
+The addresses, locators, and checksums were saved in
+\texttt{verification/concept\_sources.json}; the downloaded open sources in
+\texttt{verification/external\_sources/}
+(neither is included in this English copy).

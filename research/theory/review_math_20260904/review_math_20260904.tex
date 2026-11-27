@@ -1,0 +1,297 @@
+\section{Mathematical check: what held up and what should be fixed}
+
+I checked the main statements and their proofs in the English
+\texttt{paper/eng/main.tex}: from the homogeneous blow-up to the Brownian bridge,
+the calibrated NF and the second-order bias. The line numbers below refer to
+the snapshot of the source text saved before editing in
+\texttt{notes/review\_20260904/source\_snapshot/main.tex}.
+
+I found no counterexample to the central theorems. This is not a formal
+verification of all analytic premises, but it is also not a check of signs
+only: I re-derived the posterior identities, the FM and bridge normalizations,
+the NF matrix limit and the second-order coefficient. There are two local
+caveats that are currently stated too broadly, and one missing step
+in a proof. They can be fixed without changing the main result.
+
+\subsection{The variance of the trace estimator depends on what exactly we probe}
+
+This is the most definite mathematical correction. Lines 694--695 and
+1621 state that the subtractive estimator has limiting variance
+$2(D-d)/L$. For the usual schedules this is true, but for the whole class
+of schedules allowed by theorem \texttt{thm:affine-fm} one more
+premise, or a slightly different implementation of the estimator, is needed.
+
+In formula \texttt{eq:population-native}, lines 1574--1584, it is
+$\operatorname{div}v_t$ itself that is estimated stochastically, while $Da_t$ is substituted
+exactly. Therefore, with independent Gaussian probes, the exact conditional
+variance is
+\begin{equation}
+ \operatorname{Var}(\widehat d\mid v_t)
+ =\frac{2}{L}\left\|
+   \operatorname{sym}\frac{Jv_t}{\kappa_t}
+   \right\|_F^2.
+ \label{eq:reviewmath-raw-variance}
+\end{equation}
+At the same time, the identity proved in the paper implies
+\begin{equation}
+ \frac{Jv_t}{\kappa_t}
+ =\frac{a_t}{\kappa_t}I_D+I_D-Jb_{\lambda_t}.
+\end{equation}
+On a flat Gaussian tangent $Jb_{\lambda_t}\to P_T$. Consequently,
+the stated variance is obtained if, in addition,
+$a_t/\kappa_t\to0$. This does not follow from $\lambda_t\to0$ and
+$\kappa_t\ne0$ alone.
+
+Here is an explicit counterexample to precisely the unconditional statement about the variance.
+Parametrize time by $\varepsilon\downarrow0$ and take
+\begin{equation}
+ \alpha_\varepsilon=
+   \exp\!\bigl(\varepsilon\sin(1/\varepsilon)\bigr),
+ \qquad
+ \beta_\varepsilon=\varepsilon\alpha_\varepsilon.
+\end{equation}
+Here $\alpha_\varepsilon\to1$, $\beta_\varepsilon\to0$ and
+$\lambda_\varepsilon=\varepsilon$, i.e.\ the required data endpoint exists.
+But
+\begin{equation}
+ r_\varepsilon:=\frac{a_\varepsilon}{\kappa_\varepsilon}
+ =\varepsilon\sin(1/\varepsilon)-\cos(1/\varepsilon)
+\end{equation}
+has no limit. Let $X=(U,0,0)$, $U\sim\mathcal N(0,1)$, and
+$Z\sim\mathcal N(0,I_3)$. Then $D=3$, $d=1$ and
+\begin{equation}
+ \frac{Jv_\varepsilon}{\kappa_\varepsilon}
+ =\operatorname{diag}\!\left(
+ r_\varepsilon+\frac{\varepsilon^2}{1+\varepsilon^2},
+ r_\varepsilon+1,r_\varepsilon+1\right).
+\end{equation}
+Along the sequences
+$\varepsilon_n=(2\pi n)^{-1}$ and
+$\widetilde\varepsilon_n=((2n+1)\pi)^{-1}$ the variances tend to
+$2/L$ and $18/L$ respectively. The answer stated without caveats would be
+$4/L$. The endpoint LID itself still tends, entirely correctly, to one.
+
+The fix is short: explicitly add $a_t/\kappa_t\to0$ to the statement about the
+raw divergence estimator. For the usual rectified schedule this condition
+holds: $a_t/\kappa_t=-(1-t)$. Alternatively, one can estimate the trace of the
+centered matrix $(a_tI_D-Jv_t)/\kappa_t$. It always tends to
+$-P_N$ under the premises of the corresponding endpoint theorem, and then
+the variance $2(D-d)/L$ is indeed obtained without an additional condition
+on $a_t$.
+
+A third possibility is to probe the full response matrix
+$I_D+(a_tI_D-Jv_t)/\kappa_t$ directly; for it the limiting variance is $2d/L$.
+With Gaussian probes these three unbiased implementations have different
+variances, because $\|\xi\|^2$ is random. With Rademacher probes
+$\|\xi\|^2=D$ exactly, and there is no longer such a difference from moving the identity
+under the trace. Therefore the practical gain must be tied to the specific
+probe distribution. Corollary \texttt{cor:plugin-consistency} does not refute this
+remark: it uses the correct norm, namely that of
+$Jv_\theta/\kappa$.
+
+\subsection{The Brownian learned-error paragraph confuses pointwise and integrated consistency}
+
+Lines 1302--1304 say that near the boundary
+$b_t^+,s_t=O(\tau^{-1/2})$, so unscaled prediction consistency does not
+control the products in the full estimator. If pointwise consistency is meant,
+this is false: the normalization $\tau$ suppresses these
+products.
+
+The exact formula \texttt{eq:sb-learned-error} implies
+\begin{equation}
+ \widehat d^{\rm full}-d^{\rm full}
+ =\tau\operatorname{div}e_t^+
+ +\frac{2\tau}{\gamma}(b_t^+)^\top e_t^+
+ +\frac{\tau}{\gamma}\|e_t^+\|^2.
+\end{equation}
+If $e_t^+(x)\to0$ and $b_t^+(x)=O(\tau^{-1/2})$, then
+\begin{equation}
+ \tau|(b_t^+)^\top e_t^+|
+ =O(\sqrt\tau\,\|e_t^+\|)\to0,
+ \qquad
+ \tau\|e_t^+\|^2\to0.
+\end{equation}
+For these two terms even the weaker condition
+$\sqrt\tau\,\|e_t^+(x)\|\to0$ suffices. What is not controlled separately is
+$\tau\operatorname{div}e_t^+(x)$. The analogous calculation works for the
+current--score form under pointwise consistency of both fields.
+
+The substantive warning of the paper remains correct if it refers to
+a small \emph{integrated} regression loss: it guarantees neither the
+error at the chosen point nor its spatial derivative. I would
+replace this sentence with the precise statement that pointwise and
+derivative control are needed. The bridge formulas and its endpoint theorem
+do not need to be fixed because of this.
+
+\subsection{Second order: the coefficient is correct, the last step of the proof should be written out}
+
+In Proposition \texttt{prop:second-order}, lines 1643--1682,
+the coefficient
+\begin{equation}
+ A(x)=\frac12\Delta_{\mathcal M}q(x)
+ +q(x)\left(\frac14\|II_x\|^2-\frac18\|H_x\|^2\right)
+\end{equation}
+is obtained correctly. I checked it via the geodesic expansion and separately
+on uniform spheres. However, line 1677 derives the LID expansion by
+``logarithmic differentiation'' from the density expansion with remainder
+$o(\varepsilon^2)$. Such a remainder cannot be differentiated without an additional
+argument. The paper itself rightly warns about this in the
+proof of the main theorem.
+
+This is a gap in the written proof, not a counterexample found to the
+statement. It can be closed in the same way in which the main
+theorem is proved: by differentiating the original Gaussian kernel. If the common
+factor $(2\pi)^{-(D-d)/2}\varepsilon^{d-D}$ is taken out, the denominator of the
+exact second-moment formula has the expansion
+$q+\varepsilon^2A+o(\varepsilon^2)$, and the numerator
+\begin{equation}
+ dq+(d+2)\varepsilon^2A+o(\varepsilon^2).
+\end{equation}
+This follows from the same Gaussian moments with an additional factor of the
+radius. Division gives
+\begin{equation}
+ d_{\rm dens}
+ =d+\frac{2A}{q}\varepsilon^2+o(\varepsilon^2),
+\end{equation}
+that is, exactly the formula of the paper, now without differentiating an unknown
+remainder.
+
+\subsection{What I checked and do not consider an error}
+
+In \texttt{thm:tangent}, weighted uniform integrability controls
+precisely the needed integrals: $K$, $zK$, $\nabla K$ and
+$z\nabla K$. Therefore the passage to the limit in the posterior Jacobian here
+is justified through integral ratios, not through the inadmissible
+``convergence of a function implies convergence of its derivative''. In the Gaussian
+case this same weight already contains the second moment.
+
+In \texttt{prop:flat-projector} the result can indeed be
+oblique. Tangential integration by parts gives the identity on the tangent
+space, and the normal rows vanish because the limiting posterior
+lies in the tangent space. Therefore the block
+$\left(\begin{smallmatrix}I&B\\0&0\end{smallmatrix}\right)$ is a
+projector with trace $d$ even for $B\ne0$. One cannot require it to be
+symmetric for an arbitrary anisotropic kernel.
+
+In \texttt{thm:affine-fm} the normalization, including the factor $t$ in the rectified
+case, is correct. The Gaussian covariance and conditional-risk identities
+are also consistent: the conditional covariance of the target velocity equals
+$\alpha_t^2\kappa_t^2\operatorname{Cov}(X\mid Y_t)$.
+The non-Gaussian generalization of the native response indeed follows from the
+posterior identity; it does not require a Gaussian score conversion.
+
+In the Brownian section, the forward drift and the current velocity are correctly
+distinguished. The factor two in front of $\tau\operatorname{div}v_t$ is needed. The posterior formula
+uses the terminal factor $G$, and not automatically the original
+$\mu_T$; a positive continuous Schr\"odinger weight preserves the local
+tangent exponent. A separate condition on the tails of $G$ is already in the text,
+so the known problem of transferring tail control is not overlooked here.
+The classical finite-path-KL bridge with a singular terminal law is also
+not claimed unconditionally: the generalized bridge-mixture sense is chosen.
+
+In \texttt{thm:nf-projector} the algebra also works out. After factoring
+$\operatorname{diag}(I_d,\varepsilon I_{D-d})$ out of the Jacobian, it is precisely the conditions
+$\partial_{\log\varepsilon}G_\varepsilon\to0$ and
+$\partial_{\log\varepsilon}A_\varepsilon\to0$ that ensure the limit.
+Convergence of $DF_\varepsilon$ alone would not suffice, but the paper does not
+claim that either. The assumption of a fixed-neighborhood rank-$d$ limit and
+a positive endpoint density is indeed needed: without it one can
+obtain a local Jacobian pinch that says nothing about the LID of the
+limiting measure. The fixed NF, the calibrated family and the exact
+scale-conditioned likelihood path are not mixed up in the theorems.
+
+\section{A consequence that makes the response--correction experiment more interesting}
+
+In the existing experimental setup it is easy to explain the advantage of
+response too quickly by an error in the learned normal displacement. Such an
+error is indeed possible. But it is useful first to see a case in
+which response wins already against the exact population denoiser.
+
+Under the same smoothness as in \texttt{prop:second-order}, the expansion of the
+first posterior moment gives
+\begin{equation}
+ b_\varepsilon(x)-x
+ =\varepsilon^2\left(
+   \nabla_{\mathcal M}\log q(x)+\frac12H_x\right)
+   +o(\varepsilon^2).
+ \label{eq:reviewmath-bias-vector}
+\end{equation}
+The tangential and normal components are orthogonal, so the Gaussian correction
+equals
+\begin{equation}
+ C(x,\varepsilon)
+ =\varepsilon^2\left(
+   \|\nabla_{\mathcal M}\log q(x)\|^2
+   +\frac14\|H_x\|^2\right)+o(\varepsilon^2).
+\end{equation}
+Subtracting this from the already available expansion of the full readout, we obtain
+\begin{align}
+ d_{\rm resp}(x,\varepsilon)
+ &=d+\varepsilon^2\left[
+   \Delta_{\mathcal M}\log q(x)
+   +\frac12\|II_x\|^2-\frac12\|H_x\|^2\right]
+   +o(\varepsilon^2)\\
+ &=d+\varepsilon^2\left[
+   \Delta_{\mathcal M}\log q(x)
+   -\frac12\operatorname{Scal}_{\mathcal M}(x)\right]
+   +o(\varepsilon^2).
+ \label{eq:reviewmath-response-bias}
+\end{align}
+The last equality is the Gauss equation for an embedded Euclidean manifold.
+This is a derivation from the current formulas of the paper; the priority of this particular form
+has not been checked separately, so I do not propose to call it a new theorem right away.
+
+For a uniform smooth curve the scalar curvature is zero. Therefore
+response has no second-order term, while the full readout has a
+positive bias $\varepsilon^2\|II\|^2/4$. An especially simple
+control is the uniform circle of radius $R$. Put
+$k=R^2/\varepsilon^2$, $A(k)=I_1(k)/I_0(k)$. Then exactly
+\begin{equation}
+ d_{\rm resp}=k(1-A(k)^2),\qquad
+ d_{\rm full}=2k(1-A(k)),\qquad
+ C=k(1-A(k))^2.
+\end{equation}
+As $\varepsilon\downarrow0$ this yields
+\begin{equation}
+ d_{\rm resp}=1+\frac{\varepsilon^4}{8R^4}
+                  +O(\varepsilon^6/R^6),
+ \qquad
+ d_{\rm full}=1+\frac{\varepsilon^2}{4R^2}
+                  +O(\varepsilon^4/R^4).
+\end{equation}
+For example, for $R=1$, $\varepsilon=0.125$ a direct computation via scaled
+Bessel functions gives response $1.0000315$ and full $1.0039688$.
+Adding the exact correction here makes the LID estimate worse. There is no
+training, no Jacobian error, and no stochastic trace in this example.
+
+For the uniform two-dimensional sphere the situation is different: the full second-order bias
+is zero, while response equals
+$2-\varepsilon^2/R^2+o(\varepsilon^2)$. The pair ``circle and sphere''
+is therefore more useful than a single convenient toy: it forces the explanation
+to predict both directions of the effect.
+
+There is also a careful boundary control. For a locally uniform
+half-space let $a=\operatorname{dist}(x,\partial\mathcal M)/
+\varepsilon\ge0$ and
+$h(a)=\phi(a)/\Phi(a)$, where $\phi,\Phi$ are the density and CDF
+of the standard normal. Then, with the addition of $d-1$ free tangent
+coordinates,
+\begin{equation}
+ d_{\rm resp}=d-a h(a)-h(a)^2,\qquad
+ C=h(a)^2,\qquad
+ d_{\rm full}=d-a h(a).
+\end{equation}
+At the boundary point itself, $a=0$, one obtains exactly the
+$2/\pi$ defect described in the paper, and full removes it. But at a distance of order
+$\varepsilon$ full also has a finite-scale bias:
+the maximum of $a h(a)$, about $0.29453$, is attained at $a\simeq0.83992$.
+There is no contradiction with the theorem: it fixes the point before passing to
+$\varepsilon\to0$, whereas here the point moves within the boundary layer.
+For the analysis of real queries it is precisely this layer that is much more likely than
+landing exactly on the boundary.
+
+I would use these population controls before interpreting the learned
+results. They give the exact size of the geometric effect; after that
+one measures separately how much the model added. This makes it possible to answer
+the question of when correction helps, without assuming that every loss it causes
+necessarily means a poorly learned denoiser.

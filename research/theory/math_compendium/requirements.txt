@@ -1,0 +1,6 @@
+numpy
+scipy
+matplotlib
+Pillow
+beautifulsoup4
+pypdf

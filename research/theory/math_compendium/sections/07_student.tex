@@ -1,0 +1,351 @@
+\section{Non-Gaussian noise and the full derivation for the Student t-flow}
+\label{sec:student}
+
+\subsection{Why the word ``non-Gaussian'' alone is not enough}
+
+In independent affine FM the endpoint kernel is exactly the law of the source $Z$.
+Even if the intermediate distribution of $Y_t$ is complicated and non-Gaussian,
+for $Z\sim\mathcal N(0,I)$ the kernel remains Gaussian.
+To really change the kernel one must change the law of the source.
+
+For a radial $K(z)=c\exp(-a\norm z^4)$ we have
+$\psi_K(z)=-4a\norm z^2z$ and
+\[
+ F(r,\eps)=4a\,\E[\norm{Z_r}^4\mid r],\qquad
+ Jb_\eps=4a\,\Cov(Z_r,\norm{Z_r}^2Z_r\mid r).
+\]
+The tails decay quickly, and on a flat tangent object
+$Jb\to P_T$. But neither the covariance divided by $\eps^2$ nor the Gaussian
+squared displacement gives the general Full here.
+This is a concrete example of the theorem beyond the Gaussian case.
+
+\subsection{Multivariate Student and the physical width}
+
+Let $\nu>2$, let $G\sim\mathcal N(0,I_D)$ and $U\sim\chi_\nu^2$ be independent, and
+$\eta=G/\sqrt{U/\nu}$.
+Definitions of the distributions: \sref{student}, \sref{chi2};
+the representation through a common scale: \sref{studentmixture}.
+One scalar $U$ is used for the whole vector.
+The coordinates of $\eta$ are uncorrelated but dependent through the common radius.
+Independent $U_j$ in each coordinate would give a different, non-radial kernel.
+
+The density of $U$ is proportional to
+$u^{\nu/2-1}e^{-u/2}$; integrating the conditional Gaussian density
+over $u$ gives
+\[
+ p_\eta(z)=
+ \frac{\Gamma((D+\nu)/2)}
+ {\Gamma(\nu/2)(\nu\pi)^{D/2}}
+ \left(1+\frac{\norm z^2}{\nu}\right)^{-(D+\nu)/2}.
+\]
+For the derivation the integral
+$\int_0^\infty u^{c-1}e^{-bu}\dd u=\Gamma(c)b^{-c}$ suffices.
+For $\nu>2$
+$\E[1/U]=1/(\nu-2)$, hence
+$\Cov(\eta)=\frac{\nu}{\nu-2}I$.
+
+In t-Flow $Y_t=tX+(1-t)\eta$.
+After division by $t$ the coefficient of $\eta$ is
+$s=(1-t)/t$, and the coordinate RMS of the noise is
+\begin{equation}
+ \lambda=s\sqrt{\frac{\nu}{\nu-2}},\qquad
+ t=\frac1{1+\lambda\sqrt{(\nu-2)/\nu}}.
+ \label{eq:student-scale}
+\end{equation}
+In the paper $\nu=5$.
+The factor $s$ and the RMS $\lambda$ differ by a constant coefficient.
+The derivatives $\partial_{\log s}$ and $\partial_{\log\lambda}$ are the same,
+but the quadratic normalizations differ by the scale.
+
+\subsection{Gaussian versus Student: an explicit comparison of posteriors in coordinates}
+\label{sec:student-gaussian-posterior}
+
+\addendum{In this subsection the data law and the RMS of the noise are the same;
+only the Gaussian is replaced by a radial Student. The calculation shows
+the difference between the exact regression problems. By itself it does not prove the cause
+of the error of a specific trained network.}
+
+Let the data lie in a linear $k$-dimensional subspace $S\subset\R^D$.
+Its orthonormal basis is the columns of $U$; a normal basis is the columns of
+$N$. A clean point has the form $X=UF(z)$, where $z\in\Omega\subset\R^m$
+has a fixed density $\pi(z)$. The dimension of the surface $m$ may
+be smaller than $k$. The known constant offset of the affine space
+has been subtracted in advance.
+Decompose the observation as $r=Ua+Nb$. Then
+\[
+ \norm{r-UF(z)}^2=\norm{a-F(z)}^2+\norm b^2.
+\]
+The vector $b$ consists entirely of noise: the data have zero normal
+component. But this does not yet mean that $b$ does not affect the posterior of $z$.
+
+\textbf{Gaussian.} For noise with covariance $\lambda^2I_D$ the numerator of the
+posterior of the parameter is proportional to
+\[
+ \pi(z)\exp\left[-\frac{\norm{a-F(z)}^2}{2\lambda^2}\right]
+        \exp\left[-\frac{\norm b^2}{2\lambda^2}\right].
+\]
+The last factor does not depend on $z$ and cancels with the normalization:
+\begin{equation}
+ \pi_G(z\mid a,b)=
+ \frac{\pi(z)e^{-\norm{a-F(z)}^2/(2\lambda^2)}}
+ {\int_\Omega\pi(v)e^{-\norm{a-F(v)}^2/(2\lambda^2)}\,\dd v}.
+ \label{eq:gaussian-normal-cancellation}
+\end{equation}
+Therefore $b_G(r)=U\int_\Omega F(z)\pi_G(z\mid a,b)\,\dd z$
+does not depend on $b$ for fixed $a,\lambda$.
+It still depends on the tangent part of the observation $a$ and on $\lambda$.
+
+\textbf{Student.} Let $\nu>2$, and let the noise covariance again be $\lambda^2I_D$.
+Denote $A=(\nu-2)\lambda^2$, $h=(D+\nu)/2$. Then
+\begin{equation}
+ \pi_T(z\mid a,b)=
+ \frac{\pi(z)[A+\norm b^2+\norm{a-F(z)}^2]^{-h}}
+ {\int_\Omega\pi(v)[A+\norm b^2+\norm{a-F(v)}^2]^{-h}\,\dd v}.
+ \label{eq:student-normal-posterior}
+\end{equation}
+After cancelling the common factor $(A+\norm b^2)^{-h}$ the weight contains
+\[
+ \left(1+\frac{\norm{a-F(z)}^2}{A+\norm b^2}\right)^{-h}.
+\]
+Therefore the dependence on $b$ is in general retained. The exact equality
+for the conditional mean has the form
+\begin{equation}
+ b_T(Ua+Nb;\lambda)=b_T(Ua;\lambda_{\rm eff}),\qquad
+ \lambda_{\rm eff}^2=\lambda^2+\frac{\norm b^2}{\nu-2}.
+ \label{eq:student-effective-scale}
+\end{equation}
+This is an equality of two posteriors from one Student family at different
+observations and scales. It does not mean that the prescribed $\lambda$ changes
+during generation.
+
+\textbf{Where the coupling of coordinates comes from.}
+The same noise can be generated as
+\[
+ \xi=\lambda\sqrt{\frac{\nu-2}{V}}G,\qquad
+ G\sim\mathcal N(0,I_D),\quad V\sim\chi_\nu^2,
+ \quad G\text{ and }V\text{ independent}.
+\]
+Put $n=D-k$. For fixed $V=v$ the density of the normal
+observation $b$ is proportional to
+$v^{n/2}\exp[-v\norm b^2/(2A)]$.
+Multiplying by the density of $V$, we get
+\[
+ p(v\mid b)\ \propto\
+ v^{(\nu+n)/2-1}
+ \exp\left[-\frac{1+\norm b^2/A}{2}v\right],\qquad v>0.
+\]
+This is a Gamma density with shape $\alpha=(\nu+n)/2$ and rate
+$\beta=(1+\norm b^2/A)/2$ (\sref{gamma}). The rate parametrization is used:
+the density is proportional to $v^{\alpha-1}e^{-\beta v}$.
+The Gamma integral gives
+$\E[V^{-1}\mid b]=\beta/(\alpha-1)$, hence for any tangent
+coordinate of the noise
+\begin{equation}
+ \Var(\xi_{T,j}\mid b)
+ =A\,\E[V^{-1}\mid b]
+ =\frac{A+\norm b^2}{\nu+n-2}.
+ \label{eq:student-conditional-noise}
+\end{equation}
+This is the variance of the \emph{noise}, conditional on the normal observation.
+The posterior variance of the clean $X$ additionally depends on the data law.
+For the Gaussian, independence of the two orthogonal parts leaves the conditional
+variance of the noise equal to $\lambda^2$.
+
+Thus the Student target function in general depends on the
+normal part of the input; for the Gaussian the posterior in this setting has no such
+dependence. This is an established difference between the exact functions.
+For a conclusion about the quality of training one must separately measure where the network
+errs relative to its own exact function, and how this error enters
+the Response and the Correction. On a uniform infinite plane the mean
+may remain the same as $b$ changes; dependence of the posterior
+does not guarantee a change of each of its moments for every data law.
+
+\subsection{The native noise output and the Response}
+
+The network $n_\theta(y,1-t)$ is trained to predict $\eta$ by MSE.
+The optimum is $n^*(y,1-t)=\E[\eta\mid Y_t=y]$.
+For a canonical query $x$:
+\begin{equation}
+ b_\lambda(x)=x-s\,n^*(tx,1-t),\qquad
+ R(x,\lambda)=\tr J_xb_\lambda(x)
+ =D-st\,\diver_y n^*(tx,1-t).
+ \label{eq:student-response}
+\end{equation}
+Since $st=1-t$, this is $D-(1-t)\diver n^*$.
+The equivalent velocity is $v_t^*(y)=(y-n^*(y,1-t))/t$:
+since $X-\eta=(y-\eta)/t$, its conditional mean is exactly this.
+Substitution into the RF Response gives the same formula.
+
+\subsection{Derivation of the Full without the unknown score}
+
+This derivation expands the formula of the paper's experimental appendix.
+Fix the observation $r$ and introduce
+\[
+ V=r-X,\quad e=\E[V\mid r]=r-b_\lambda(r),\quad
+ A=(\nu-2)\lambda^2,\quad k=D+\nu,\quad a=\log\lambda.
+\]
+The density of the physical noise is
+\begin{equation}
+ K_\lambda(v)=
+ \frac{\Gamma(k/2)}{\Gamma(\nu/2)\pi^{D/2}}
+ A^{\nu/2}(A+\norm v^2)^{-k/2}.
+ \label{eq:student-kernel}
+\end{equation}
+It has covariance $\lambda^2I$. For fixed $v$:
+\begin{align}
+ \nabla_v\log K_\lambda(v)&=-k\frac{v}{A+\norm v^2},\\
+ \partial_a\log K_\lambda(v)&=\nu-k\frac{A}{A+\norm v^2}.
+ \label{eq:student-kernel-deriv}
+\end{align}
+In the second line we used $\partial_a A=2A$ and the factor $A^{\nu/2}$.
+
+For fixed $r,\lambda$ we write $F,R,b$ instead of
+$F(r,\lambda),R(r,\lambda),b_\lambda(r)$.
+Put $s_\rho=\nabla_r\log\rho_\lambda(r)$.
+Averaging \eqref{eq:student-kernel-deriv} over the posterior, we find
+\begin{align}
+ F&=k\,\E\left[\frac{\norm V^2}{A+\norm V^2}\given r\right]
+   =k\left(1-A\,\E\left[\frac1{A+\norm V^2}\given r\right]\right),
+ \label{eq:student-direct-full}\\
+ s_\rho&=-k\,\E\left[\frac{V}{A+\norm V^2}\given r\right].
+\end{align}
+The general decomposition gives $F=R-e^\top s_\rho$.
+Now find $\partial_a b$ by differentiating the posterior quotient.
+For any function $f(X)$ not depending on $a$,
+\[
+ \partial_a\E[f(X)\mid r]
+ =\Cov(f(X),\partial_a\log K_\lambda(r-X)\mid r).
+\]
+This is the same quotient rule as in the derivation of the Jacobian.
+Put $f(X)=X=r-V$:
+\begin{align}
+ \partial_a b
+ &=kA\,\Cov\left(V,\frac1{A+\norm V^2}\given r\right)\notag\\
+ &=-A\,s_\rho-e(k-F).
+ \label{eq:student-b-scale}
+\end{align}
+In the first line the two minus signs, from $X=r-V$ and from $-kA/(A+\norm V^2)$,
+cancelled. Take the scalar product with $e$ and divide by $A$.
+With $h=\norm e^2/A$:
+$e^\top s_\rho=-e^\top\partial_a b/A-h(k-F)$.
+Hence
+$F=R+e^\top\partial_a b/A+h(k-F)$.
+Collecting the terms with $F$, we obtain
+\begin{equation}
+ \boxed{F_{\rm Student}(r,\lambda)
+ =\frac{R(r,\lambda)+(D+\nu)h+
+       e^\top\partial_{\log\lambda}b_\lambda(r)/A}{1+h},\quad
+ h=\frac{\norm{r-b_\lambda(r)}^2}{(\nu-2)\lambda^2}.}
+ \label{eq:student-final}
+\end{equation}
+This is an exact identity for the ideal Student channel and its exact posterior.
+For $\nu=5$ it coincides exactly with the formula of the paper's protocol.
+In $\partial_{\log\lambda}$ the \emph{canonical $r$} is held fixed;
+the internal $t(\lambda)$, $s(\lambda)$, $t(\lambda)r$ and the conditioning
+must be differentiated.
+When computing $e^\top\partial_a b$, the vector $e$ is used as a coefficient;
+the derivative $\partial_a(e^\top b)$ with varying $e$ would give an extra term.
+
+From \eqref{eq:student-direct-full} one sees $0\le F< D+\nu$ for finite
+ordinary displacements, but the upper bound is not $D$.
+As $\nu\to\infty$ and with a correct Gaussian limit,
+$h\sim\norm e^2/(\nu\lambda^2)$, $(D+\nu)h\to\norm e^2/\lambda^2$,
+and the scale-derivative term vanishes for bounded $\partial_a b$.
+The Gaussian Full is recovered.
+
+\subsection{Check on a flat tangent object}
+
+For constant density on a $d$-plane and a query $r\in T$
+the posterior is symmetric, $b_\lambda(r)=r$, $e=0$, $R=d$, $F=d$.
+The distribution of the tangent displacement has density
+$(A+\norm w^2)^{-(D+\nu)/2}$ in $\R^d$.
+This is a Student with effective number of degrees of freedom $\nu+D-d$.
+Its covariance equals
+\[
+ \Cov(X\mid r)
+ =\frac{(\nu-2)\lambda^2}{\nu+D-d-2}\,P_T.
+\]
+The trace of the covariance, divided by $\lambda^2$, equals
+$d(\nu-2)/(\nu+D-d-2)$, which in general is not $d$.
+The Response, however, equals $d$. This example directly shows the error of
+transferring the Gaussian covariance formula to Student.
+
+\subsection{Student tails and the range of applicability of the general theorem}
+\label{sec:student-tails}
+
+\addendum{The current appendix of the paper states that the two
+simple kernel classes given there do not cover Student. This is true for those classes,
+but the abstract condition A2 itself is broader. Below is an explicit additional check
+for the ideal Student on a regular support; it does not apply to the
+truncated radial sampler.}
+
+Let $\mu$ be a probability, $d\le D$, and in some ball
+$\mu(B(x,r))\le Cr^d$. Then for all $R>0$ and small $\eps$
+\[
+ \nu_{x,\eps}(B_R)\le C'R^d,\qquad C'=\max(C,r_0^{-d}).
+\]
+If $\eps R\le r_0$, this is the local estimate.
+If $\eps R>r_0$, we use $\mu(\R^D)=1$ and
+$\eps^{-d}\le R^dr_0^{-d}$.
+
+For Student at large radii
+$K(z)=O(\norm z^{-D-\nu})$,
+$\norm{\nabla K(z)}=O(\norm z^{-D-\nu-1})$.
+Therefore $W_K(z)=O(\norm z^{1-D-\nu})$.
+Split the tail into annuli $2^jR<\norm z\le2^{j+1}R$:
+\[
+ \Int{\check\nu_{x,\eps}}{\mathbf1_{\{\norm z>R\}}W_K(z)}
+ \le C''\sum_{j\ge0}(2^jR)^{1-D-\nu}(2^{j+1}R)^d
+ =O(R^{d+1-D-\nu}).
+\]
+For $\nu>2$ the exponent is negative. For the second moment we similarly
+get $O(R^{d+2-D-\nu})\to0$.
+The normalization is positive; fixed positive scales give
+bounded required weighted derivatives.
+Integration by parts on a plane is also admissible.
+Together with A1 this verifies the hypotheses for the ideal Student
+in the stated regular case. No finite accuracy of the network follows from this.
+
+\subsection{PFGM++: the ideal kernel and the implemented truncation}
+
+This paragraph clarifies the boundary of applicability; PFGM++ is not part of the active
+benchmark of the paper. Let the extra dimension equal $m>2$.
+Definition of the PFGM++ family and its radial sampler: \sref{pfgm};
+beta distribution: \sref{beta}. The ideal radial sampler
+\[
+ U\sim\operatorname{Beta}(D/2,m/2),\qquad
+ R=\sigma\sqrt m\,\sqrt{U/(1-U)}
+\]
+with an independent uniform direction produces a Student with $\nu=m$.
+Indeed, if $A_D\sim\chi_D^2$, $B_m\sim\chi_m^2$, then
+$U=A_D/(A_D+B_m)$ has this beta density,
+and $R^2=\sigma^2m A_D/B_m$ is the squared radius of a multivariate Student.
+Here the RMS is $\lambda=\sigma\sqrt{m/(m-2)}$.
+
+The EDM network preconditioning (\sref{edm}) has the form
+\[
+ D_\theta(y,\sigma)
+ =c_{\rm skip}y+c_{\rm out}
+  h_\theta(c_{\rm in}y,\log\sigma/4)
+\]
+with
+\[
+ c_{\rm skip}=\frac{s_{\rm data}^2}{\sigma^2+s_{\rm data}^2},\quad
+ c_{\rm out}=\frac{\sigma s_{\rm data}}{\sqrt{\sigma^2+s_{\rm data}^2}},
+ \quad c_{\rm in}=\frac1{\sqrt{\sigma^2+s_{\rm data}^2}}
+\]
+and is trained on $X$ with the positive weight
+$(\sigma^2+s_{\rm data}^2)/(\sigma s_{\rm data})^2$.
+In the population limit this is the posterior of the corresponding \emph{real} noise.
+Therefore the operational Response equals $\tr J_yD_\theta$.
+
+If $U$ is truncated to $[\delta,1-\delta]$, all original values
+below or above the thresholds turn into masses on two spheres.
+Such a law has no single ordinary $C^1$ density on $\R^D$.
+The Student Full formula \eqref{eq:student-final} does not transfer to it
+automatically. The trained denoiser and the computable Response remain,
+but the limit theorem and the full density readout require a separate analysis
+of the mixed kernel. This is a limitation of the implementation, not a reason to rename
+the Response as the Full.
+
+\src{Student readout in the Experimental Protocol; native t-Flow/PFGM++ adapters and models/student\_density.py. The detailed proof of the Student Full and the check of its tails were added for completeness of the compendium.}

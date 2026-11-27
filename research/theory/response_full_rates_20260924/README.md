@@ -1,0 +1,5 @@
+# Response and Full convergence rates on smooth manifolds (2026-09-24)
+
+- `derivation.md`: English translation of a standalone derivation (not added to the paper). For isotropic Gaussian noise and the exact posterior it gives the ε² coefficients of Full, correction and Response with O(ε⁴) remainders, the cancellation condition A=0 under which Full converges at O(ε⁴) while Response stays Θ(ε²), examples (spheres, products of spheres, surfaces in R³, curves), a continuity-only counterexample, a trained-model error bound, and a final section showing that the order improvement is non-generic (unstable under density changes; for compact surfaces in R³ only the uniform round sphere has it everywhere).
+- `check_rates.py`: Gauss–Hermite quadrature check of the coefficients on six smooth graphs in R³; it writes `rate_checks.json`, `rates.png` and `rates.pdf` (the figure shows three of the cases).
+- Population (exact-posterior) statements only. They do not describe trained-model error and do not transfer to Student or logistic kernels.

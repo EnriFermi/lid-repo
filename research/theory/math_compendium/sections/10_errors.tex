@@ -1,0 +1,288 @@
+\section{Errors, the stochastic trace and the order of limits}
+\label{sec:errors}
+
+\subsection{Three sources of error in affine FM}
+
+Let $e_t=v_{\theta,t}-v_t^*$, and let $T_L$ estimate
+$\diver v_{\theta,t}(\alpha_tx)$ with $L$ random probes.
+In this formula $x,t$ are fixed: $R$ is the exact Response, and $R_L$ is the output of the network with the random trace estimate $T_L$.
+Adding and subtracting the exact and the learned divergences, we obtain
+\begin{align}
+ R_L-d
+ ={}&\underbrace{R-d}_{\text{finite scale}}\notag\\
+ &-\underbrace{\frac{\diver e_t(\alpha_tx)}{\kappa_t}}_{\text{model derivative}}
+ -\underbrace{\frac{T_L-\diver v_{\theta,t}(\alpha_tx)}
+                    {\kappa_t}}_{\text{random trace estimate}}.
+ \label{eq:errors-three}
+\end{align}
+This is an identity, not an upper bound.
+A smaller noise scale decreases the first term only in the regime of the theorem;
+the other terms may grow meanwhile.
+A sufficient condition for the model error to vanish is
+$|\diver e_t(\alpha_tx)|/|\kappa_t|\to0$.
+For RF the coefficient of $\diver e$ equals $t(1-t)$.
+
+The ordinary velocity MSE does not guarantee this:
+$e_n(u)=n^{-1}\sin(n^2u)$ tends to zero uniformly,
+but $e_n'(0)=n$. A model can predict values very accurately
+and still have a bad local derivative.
+One needs separate control of derivatives, suitable regularization, or
+assumptions on the smoothness of the family of errors.
+
+\subsection{The Gaussian Full error and the usefulness of the correction}
+
+Let $b_\theta=b+\delta b$.
+Then for the canonical Gaussian readout
+\begin{equation}
+ F_\theta-F
+ =\tr J\delta b+
+ \frac{2(b-x)^\top\delta b+\norm{\delta b}^2}{\lambda^2}.
+ \label{eq:posterior-error-full}
+\end{equation}
+The first term is sensitive to the derivative. In the last term the value error
+is amplified by the division by $\lambda^2$.
+On a smooth interior piece one usually has $b-x=O(\lambda^2)$,
+at the boundary $O(\lambda)$.
+Therefore the consistency conditions of the full branch depend on the geometry;
+for example, $\norm{\delta b}=o(\lambda)$ removes the quadratic error
+and, if $\norm{b-x}=O(\lambda)$, the cross term.
+
+For RF the same formula in terms of $e=v_\theta-v^*$ reads
+\begin{equation}
+ F_\theta-F
+ =t(1-t)\diver e(tx)
+ +2t^2(v^*(tx)-x)^\top e(tx)+t^2\norm{e(tx)}^2.
+ \label{eq:rf-full-error}
+\end{equation}
+The stochastic divergence adds
+$t(1-t)(T_L-\diver v_\theta)$.
+
+On a known affine support and for a query $x$ lying on it,
+the exact $b_\lambda(x)$ also lies on the support.
+With orthogonal projectors $P_T,P_N$:
+\[
+ C_\theta=C_{\theta,T}+C_{\theta,N},\qquad
+ C_{\theta,T}=\norm{P_T(b_\theta-x)}^2/\lambda^2,\quad
+ C_{\theta,N}=\norm{P_N(b_\theta-x)}^2/\lambda^2.
+\]
+The exact normal part is $C_N=0$ at every scale:
+the measured $C_{\theta,N}$ is therefore a model error.
+On a curved surface the mean of points need not lie on the surface,
+so this conclusion cannot be transferred to arbitrary data.
+
+When does adding $C_\theta\ge0$ improve the absolute or squared
+error? Compare the squares:
+\[
+ (R_\theta+C_\theta-d)^2-(R_\theta-d)^2
+ =C_\theta[2(R_\theta-d)+C_\theta].
+\]
+A strict improvement is equivalent to
+\begin{equation}
+ R_\theta<d,\qquad 0<C_\theta<2(d-R_\theta).
+ \label{eq:when-correction-helps}
+\end{equation}
+For the absolute error the condition is the same, since squaring
+a nonnegative error preserves the order.
+The correction cannot repair a Response that is already too large.
+
+\subsection{Which Jacobian errors the protocol distinguishes}
+
+For a known $P_T$ decompose
+\[
+ Jb_\theta-P_T=
+ \underbrace{Jb_\theta-Jb^*}_{\Delta J_{\rm learn}}
+ +\underbrace{Jb^*-P_T}_{\Delta J_{\rm scale}}.
+\]
+The first part is learning, the second is the finite noise even for the exact model.
+One controls $\norm{\Delta J_{\rm learn}}_F$,
+$\norm{\Delta J_{\rm scale}}_F$,
+the tangent block $P_T\Delta J_{\rm learn}P_T$,
+the normal block $P_NJb_\theta P_N$, and the two mixed blocks.
+The Frobenius norm $\norm A_F^2=\sum_{ij}A_{ij}^2$
+accounts for all entries (\sref{frobenius}); the trace accounts only for the sum of the diagonal,
+and errors of different signs can cancel in it.
+Therefore a small LID error does not prove that the whole geometry has been recovered.
+
+\subsection{Errors of bridges and likelihood models}
+
+For $b_\theta^+=b^++e^+$ from \eqref{eq:sb-final}:
+\[
+ F_\theta-F
+ =\tau\diver e^++\frac{2\tau}{\gamma}(b^+)^\top e^+
+                     +\frac{\tau}{\gamma}\norm{e^+}^2.
+\]
+For $v_\theta=v+e_v$, $s_\theta=s+e_s$ in the current-score form:
+\[
+ 2\tau\,[\diver e_v+e_v^\top s+v^\top e_s+e_v^\top e_s].
+\]
+At the boundary $b^+,s=O(\tau^{-1/2})$; one must estimate the normalized
+products, not just the size of the training loss.
+
+For an NF, if $\log p_{\theta,\eps}=\log p_\eps+e_\eps$, then
+\begin{equation}
+ F_\theta-F
+ =\partial_{\log\eps}e_\eps(x).
+ \label{eq:nf-error}
+\end{equation}
+Even a uniformly accurate log likelihood does not guarantee that its scale derivative is accurate.
+For example, for a fixed positive $p$ and a bounded function
+$\phi$ take
+\[
+ q_a(x)=
+ \frac{p(x)\exp(\eta(a)\phi(x))}
+ {\int p(y)\exp(\eta(a)\phi(y))\dd y},\qquad
+ \eta(a)=\frac{\sin(a^2)}{a},\quad a\to-\infty.
+\]
+The log density error vanishes uniformly, since $\eta\to0$.
+But its derivative equals
+$\eta'(a)[\phi(x)-\E_{q_a}\phi]$,
+where $\eta'(a)=2\cos(a^2)-\sin(a^2)/a^2$.
+If $\phi(x)\ne\E_p\phi$, the derivative does not vanish.
+For the material CNF readout the error at the same query equals
+$-\diver e_v/\kappa_t$.
+
+\subsection{Hutchinson: the trace without building the matrix}
+\label{sec:hutchinson}
+
+Let $\xi$ satisfy $\E\xi=0$, $\E[\xi\xi^\top]=I_D$.
+Then for any matrix $A$
+\[
+ \E[\xi^\top A\xi]=\sum_{ij}A_{ij}\E[\xi_i\xi_j]
+ =\sum_iA_{ii}=\tr A.
+\]
+The Hutchinson estimator (\sref{hutchinson}) from $L$ independent probes:
+\begin{equation}
+ T_L=\frac1L\sum_{\ell=1}^L\xi_\ell^\top A\xi_\ell.
+ \label{eq:hutch}
+\end{equation}
+For $A=Jb$ one needs only the directional derivative
+$Jb\,\xi=\left.\partial_h b(x+h\xi)\right|_{h=0}$ (JVP),
+or the reverse derivative
+$Jb^\top\xi=\nabla_x(\xi^\top b(x))$ (VJP).
+Both are computed by automatic differentiation without storing $D^2$ entries.
+Definitions and implementation of JVP/VJP: \sref{autodiff}.
+The points of a batch must be processed independently, otherwise
+cross-sample derivatives have to be accounted for.
+
+The skew-symmetric part of $A$ does not contribute:
+$\xi^\top A\xi=\xi^\top S\xi$, $S=(A+A^\top)/2$.
+For Gaussian $\xi$ diagonalize $S=Q\diag(\lambda_i)Q^\top$.
+By rotation invariance $Q^\top\xi$ is again standard Gaussian,
+hence $\xi^\top S\xi=\sum_i\lambda_i\zeta_i^2$.
+Since $\Var(\zeta_i^2)=3-1=2$ and the coordinates are independent,
+\begin{equation}
+ \Var(T_L)=\frac2L\sum_i\lambda_i^2
+ =\frac2L\norm{\sym A}_F^2.
+ \label{eq:gaussian-trace-var}
+\end{equation}
+
+For Rademacher probes $\xi_i=\pm1$ independently:
+the diagonal $\sum_i S_{ii}\xi_i^2=\tr S$ is deterministic,
+and the off-diagonal part equals $2\sum_{i<j}S_{ij}\xi_i\xi_j$.
+Products over different pairs are uncorrelated. Hence
+\begin{equation}
+ \Var(T_L)=
+ \frac4L\sum_{i<j}S_{ij}^2
+ =\frac2L\left(\norm S_F^2-\sum_iS_{ii}^2\right).
+ \label{eq:rademacher-var}
+\end{equation}
+In the paper the main computational protocol uses 16 Rademacher probes.
+The Gaussian variance formula must not be passed off as the actual variance
+of this protocol.
+
+\subsection{Estimate the tangent trace or subtract the normal one}
+
+If $Jb\to P_T$, direct Gaussian probing has variance $2d/L$.
+If instead the normal trace is estimated and subtracted from the
+deterministic $D$, the variance is $2(D-d)/L$.
+The difference is due to the random length of the Gaussian $\xi$:
+$\xi^\top I\xi$ is not equal to $D$ in every probe.
+One can estimate $I+A$ at once, rather than adding $D$ to the estimate of $A$.
+
+For Rademacher, $\xi^\top I\xi=D$ exactly.
+Therefore with common probes these two algebraic ways can give
+the same random result; the Gaussian comparison
+$2d$ versus $2(D-d)$ cannot be transferred to them.
+For an oblique projector the variance depends on $\norm{\sym A}_F$,
+which can be much larger than $\sqrt d$.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.88\linewidth]{figures/trace_variance.pdf}
+\caption{Analytic Gaussian standard error at $d=2$, $D=100$.
+Direct trace of the tangent projector: $\sqrt{2d/L}$;
+subtracting the estimated normal trace from $D$: $\sqrt{2(D-d)/L}$.
+The plot does not automatically describe Rademacher probes or network error.}
+\end{figure}
+
+\subsection{Sufficient conditions for consistency of the plug-in}
+
+Let $\lambda_{t_n}\to0$ and let the models $\theta_n$ use $L_n$
+independent Gaussian probes. For a flat tangent object it suffices that
+\[
+ \frac{\diver e_{t_n}(\alpha_{t_n}x)}{\kappa_{t_n}}\xrightarrow{\PP}0,
+ \qquad
+ \frac{\norm{\sym Jv_{\theta_n,t_n}(\alpha_{t_n}x)}_F}
+      {\sqrt{L_n}|\kappa_{t_n}|}\xrightarrow{\PP}0.
+\]
+The first term of \eqref{eq:errors-three} vanishes by the geometric theorem,
+the second by the first condition. The conditional variance of the third equals
+$2\norm{\sym Jv_\theta}_F^2/(L\kappa^2)$.
+Chebyshev's inequality
+$\PP(|U-\E U|>\delta)\le\Var(U)/\delta^2$
+removes the random term. For a random model one first bounds
+its conditional variance on an event of large probability.
+This proves convergence of the estimate to $d$ in probability.
+With a fixed number of probes their nonzero limiting variance may persist.
+
+\subsection{Clean query, noisy query, and averaging}
+
+For the Gaussian Full,
+$F(r)=\E[\norm{r-X}^2\mid Y_\lambda=r]/\lambda^2$.
+If the query is taken to be the random $Y_\lambda=X+\lambda Z$ itself
+and averaged, the law of total expectation gives
+\begin{equation}
+ \E_{Y_\lambda}[F(Y_\lambda)]
+ =\E\norm Z^2=D.
+ \label{eq:noisy-average}
+\end{equation}
+This is an exact equality at every scale, and not the intrinsic dimension.
+The theorem asks for the value at a fixed clean $x$.
+In a flat model with locally constant density, at
+$r=x+\lambda z_N$ we get $F=d+\norm{z_N}^2$.
+Therefore arbitrary averaging over noisy inputs changes the problem.
+
+\subsection{Data noise, finite sample, and incompatible limits}
+
+Suppose a plane of dimension $d$ has already been blurred by ambient Gaussian noise
+of variance $\delta^2$.
+After adding the model noise $\eps^2$ the normal posterior covariance
+equals $\delta^2\eps^2/(\delta^2+\eps^2)$ per coordinate.
+At the central query of a locally homogeneous flat model:
+\begin{equation}
+ d_{\rm eff}(\eps,\delta)
+ =d+(D-d)\frac{\delta^2}{\delta^2+\eps^2}
+ =D-(D-d)\frac{\eps^2}{\delta^2+\eps^2}.
+ \label{eq:dequantization-notes}
+\end{equation}
+For fixed $\delta>0$ and $\eps\to0$ the answer is $D$.
+To recover $d$ one needs $\delta/\eps\to0$
+while keeping $\eps$ small relative to the geometry.
+For the bridge $\eps^2=\gamma\tau$, which gives the formula of the paper.
+
+A fixed empirical measure
+$\mu_n=n^{-1}\sum_i\delta_{x_i}$ is atomic.
+At an isolated point $x_i$ the Gaussian posterior as $\eps\to0$
+concentrates on this atom: $R,F\to0$.
+Away from the atoms, on the contrary, Full may diverge like the squared distance
+to the nearest atom divided by $\eps^2$.
+To measure the dimension of the population support one needs the joint limit
+$n\to\infty$, $\eps\to0$ with a sufficient number of local neighbors.
+The heuristic $n\eps^d\to\infty$ describes the local count;
+for derivatives one needs the corresponding weighted
+convergence of kernel integrals, not only this single inequality.
+
+The working scale window lies between the noise/inter-point distance
+and the curvature radius/distance to other branches. It may be narrow
+or absent for a particular finite sample and a trained model.
+
+\src{Additional Error and Trace-Estimation Details; learned NF/SB failure modes; response--correction diagnostics. The Rademacher variance and the noisy-input averaging are expanded as explanatory computations.}

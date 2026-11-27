@@ -1,0 +1,238 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=20mm,top=19mm,bottom=19mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,xcolor,fancyhdr,lastpage,hyperref}
+\definecolor{ink}{HTML}{233B4D}
+\definecolor{teal}{HTML}{197D85}
+\definecolor{muted}{HTML}{596875}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=teal,urlcolor=teal,
+ pdftitle={Exact posterior on a uniform sphere}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{muted}Posterior on a sphere}
+\rhead{\small\color{muted}7 September 2026}
+\cfoot{\small\color{muted}\thepage\ / \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\emergencystretch=2em
+\newcommand{\E}{\mathbb E}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\lead}[1]{\par\smallskip{\bfseries\color{ink}#1}\par}
+\newcommand{\heading}[1]{{\Large\bfseries\color{ink}#1}\par\medskip}
+\newcommand{\takeaway}[1]{\par\smallskip\noindent\colorbox{teal!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\smallskip}
+
+\begin{document}
+\heading{1. Which distribution and which mean we compute}
+
+\textbf{Setting.} The clean data $X$ are uniformly distributed \emph{over the surface}
+of a sphere of radius $a>0$ centred at the origin:
+\begin{equation}
+ X\sim\operatorname{Unif}(S^d(a)),\quad
+ S^d(a)=\{x\in\RR^{d+1}:\norm{x}=a\},\quad
+ Y_\lambda=X+\lambda Z,\quad Z\sim\mathcal N(0,I_{d+1}).
+ \label{eq:setup}
+\end{equation}
+$Z$ is independent of $X$; $\lambda>0$ is the noise standard deviation in each
+coordinate. $d$ is the dimension of the \emph{surface}: for the ordinary sphere in $\RR^3$
+it is $d=2$, for the circle $d=1$. There is no uniform filling of the ball here.
+
+$y$ denotes a specific observation. The \textbf{posterior} is the distribution
+of possible clean $X$ given that $Y_\lambda=y$ was observed.
+The \textbf{posterior mean} is a single vector, the mean over this distribution:
+\begin{equation}
+ b_\lambda(y)=\E[X\mid Y_\lambda=y]. \label{eq:mean-definition}
+\end{equation}
+All formulas below are exact: this is not the output of a trained neural network.
+
+\lead{The posterior itself: why von Mises--Fisher appears}
+For a possible clean point $x$ on the sphere, Bayes' rule gives
+\begin{equation}
+ p_\lambda(x\mid y)\ \propto\
+ \exp\!\left(-\frac{\norm{x-y}^2}{2\lambda^2}\right)
+ \ \propto\ \exp\!\left(\frac{x^\top y}{\lambda^2}\right),\qquad \norm{x}=a.
+ \label{eq:posterior-proportional}
+\end{equation}
+The last step uses $\norm{x}^2=a^2$: this term is the same for all
+candidates $x$ and cancels in the normalization.
+For $y\ne0$ we introduce three specific quantities:
+\begin{equation}
+ r=\norm{y},\qquad n=y/r,\qquad \kappa=ar/\lambda^2.
+ \label{eq:parameters}
+\end{equation}
+$n$ is the direction from the centre to the observation; $\kappa$ sets the concentration
+of the posterior around this direction. The larger $\kappa$, the narrower the region
+of possible directions of $X$.
+
+The fully normalized density \textbf{with respect to the surface area of the sphere of radius $a$}:
+\begin{equation}
+ \boxed{p_\lambda(x\mid y)=
+ \frac{1}{a^d}
+ \frac{\kappa^{(d-1)/2}}{(2\pi)^{(d+1)/2}I_{(d-1)/2}(\kappa)}
+ \exp\!\left(\kappa n^\top\frac{x}{a}\right).}
+ \label{eq:posterior-density}
+\end{equation}
+$I_\nu$ is the modified Bessel function of the first kind of order $\nu$.
+The factor $a^{-d}$ is needed because of the area of the sphere of radius $a$.
+This is the von Mises--Fisher distribution; the source of the normalization is given on p.~3.
+
+\lead{Its mean: the desired closed form}
+\begin{equation}
+ \boxed{b_\lambda(y)=a A_d(\kappa)n,\qquad
+ A_d(\kappa)=\frac{I_{(d+1)/2}(\kappa)}{I_{(d-1)/2}(\kappa)}.}
+ \label{eq:mean}
+\end{equation}
+At $y=0$ there is no direction $n$: the posterior is uniform on the whole sphere,
+and $b_\lambda(0)=0$. The density formula is understood as the limit $\kappa\to0$.
+
+\newpage
+\heading{2. Why the mean lies inside the sphere and how it changes}
+
+\lead{The mean is not the most probable point}
+For $y\ne0$ the most probable clean point is $an$: the point of the sphere closest
+to the observation. But at finite $\lambda$ the posterior is also spread over neighbouring
+points. Their transverse components cancel each other; their projections onto $n$
+are smaller than $a$. Therefore
+\begin{equation}
+ 0<A_d(\kappa)<1,\qquad \norm{b_\lambda(y)}=aA_d(\kappa)<a.
+ \label{eq:inside}
+\end{equation}
+All possible $X$ lie \emph{on the sphere}, while their mean lies \emph{inside}.
+This does not mean that the clean distribution fills the ball, and it is not
+an approximation error of a network.
+
+\lead{What happens under a small change of the input $y$}
+Fix $\lambda$ and $y\ne0$. Split a small change of the input
+$\delta y$ into its radial part $n(n^\top\delta y)$ and the part perpendicular
+to it, $(I-nn^\top)\delta y$. At the point $y=x$ on the sphere these are, respectively,
+the normal and tangent directions.
+
+\textbf{Perpendicular change of the input.}
+To first order the length $r$ does not change; the direction $n$ rotates.
+Formula~\eqref{eq:mean} implies:
+\begin{equation}
+ \delta b_\lambda\ \approx\ \frac{aA_d(\kappa)}{r}\,\delta y,
+ \qquad n^\top\delta y=0.
+ \label{eq:tangent-change}
+\end{equation}
+The coefficient on the right is the ratio of the length of the change of the mean to the length of the small
+change of the observation in this direction.
+
+\textbf{Radial change of the input.}
+For $\delta y=hn$ the direction $n$ does not change, but $\kappa$ changes
+by $ah/\lambda^2$. Therefore
+\begin{equation}
+ \delta b_\lambda\ \approx\
+ \frac{a^2}{\lambda^2}A'_d(\kappa)\,h n,
+ \qquad A'_d(\kappa)=\frac{d A_d(\kappa)}{d\kappa}.
+ \label{eq:radial-change}
+\end{equation}
+When $y$ moves outwards, the posterior is more strongly concentrated around $an$,
+and its mean also moves outwards. Unlike the plane, a normal
+change of the observation here \emph{does change} the posterior.
+
+\lead{Both formulas in one matrix}
+The Jacobian $Jb_\lambda(y)$ is the matrix with entries
+$[Jb]_{ij}=\partial b_i/\partial y_j$. It maps a small change of the input
+to a change of the mean: $\delta b\approx Jb\,\delta y$.
+\begin{equation}
+ \boxed{Jb_\lambda(y)=
+ \frac{aA_d(\kappa)}{r}(I-nn^\top)
+ +\frac{a^2}{\lambda^2}A'_d(\kappa)nn^\top.}
+ \label{eq:jacobian}
+\end{equation}
+Here $I$ is the identity matrix. $I-nn^\top$ has $d$ unit
+eigenvalues, $nn^\top$ has one; the remaining ones are zero.
+The factors in front of them are the coefficients from~\eqref{eq:tangent-change}
+and~\eqref{eq:radial-change}, not new metrics.
+
+\takeaway{At a clean point $x$, as $\lambda/a\to0$, the tangent factor
+tends to $1$ and the radial factor to $0$. We obtain the local projector onto the
+tangent plane. At finite noise this is only an approximation.}
+
+If the sphere lies in a larger space, the directions outside its
+$(d+1)$-dimensional linear span are additional normals.
+A change of $y$ in them does not change the posterior at all: the corresponding
+Gaussian factor cancels. The radial normal inside the span
+behaves differently, as in~\eqref{eq:radial-change}.
+
+\newpage
+\heading{3. Response and correction at a clean point of the sphere}
+
+Now we substitute \textbf{the clean point itself}, $y=x$, $\norm{x}=a$.
+This is the value of the posterior-mean function at a given input, not a new
+sampling of noise. Here $\kappa=a^2/\lambda^2$ and $b_\lambda(x)=A_d(\kappa)x$.
+Write briefly $A=A_d(\kappa)$.
+
+\lead{What the three numbers mean}
+Response is the trace of the Jacobian; correction is the squared distance from the mean
+to the input point divided by $\lambda^2$; Full is their sum:
+\begin{align}
+ R_\lambda(x)&=\tr Jb_\lambda(x)
+ =\frac{\tr\Cov(X\mid Y_\lambda=x)}{\lambda^2}, \label{eq:response-def}\\
+ C_\lambda(x)&=\frac{\norm{b_\lambda(x)-x}^2}{\lambda^2},\qquad
+ F_\lambda(x)=R_\lambda(x)+C_\lambda(x). \label{eq:correction-def}
+\end{align}
+The equality of the trace and the covariance is exact here for independent Gaussian
+noise. Since all possible clean $X$ have length $a$,
+\[
+ \tr\Cov(X\mid Y_\lambda=x)
+ =\E[\norm{X}^2\mid Y_\lambda=x]-\norm{b_\lambda(x)}^2
+ =a^2(1-A^2).
+\]
+Therefore everything is expressed through the single coefficient $A$:
+\begin{equation}
+ \boxed{R_\lambda(x)=\kappa(1-A^2),\qquad
+ C_\lambda(x)=\kappa(1-A)^2,\qquad
+ F_\lambda(x)=2\kappa(1-A).}
+ \label{eq:readouts}
+\end{equation}
+$R$ measures the mean squared distance of the possible $X$ to their mean,
+and $F$ the mean squared distance to the input point $x$, in both cases in units of $\lambda^2$.
+$C$ is the difference of these two quantities. Here $C>0$ arises already from the
+geometry of the exact posterior, without training errors.
+
+\lead{The ordinary sphere in three-dimensional space: without Bessel functions}
+For $d=2$ the formula simplifies:
+\begin{equation}
+ A_2(\kappa)=\coth\kappa-\frac1\kappa,
+ \qquad b_\lambda(y)=a\left(\coth\frac{a\norm{y}}{\lambda^2}
+ -\frac{\lambda^2}{a\norm{y}}\right)\frac{y}{\norm{y}}\quad(y\ne0).
+ \label{eq:three-dimensional}
+\end{equation}
+Here $\coth\kappa=\cosh\kappa/\sinh\kappa$.
+In the table the radius is $a=1$, the input is any point of the sphere, the true LID equals $2$.
+\textbf{These are evaluations of the exact formulas, not results of a trained model.}
+The columns $R,C,F$ are the values themselves, not MAE; for $R$ and $F$ the reference is $2$.
+The numbers are rounded to four decimal places.
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$\lambda$ & $A=\norm{b_\lambda(x)}/a$ & $R_\lambda(x)$ & $C_\lambda(x)$ & $F_\lambda(x)$\\
+\midrule
+\input{sphere_numbers.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+For example, at $\lambda=0.5$ the mean has radius $0.7507$, not $1$.
+Response equals $1.7460$; adding $C=0.2487$ gives Full $1.9946$,
+almost $2$. This is an example of a useful \emph{geometric} correction.
+
+As $\lambda/a\to0$ we have $A\to1$, $R\to d$, $C\to0$, $F\to d$.
+The formulas do not carry over unchanged to a non-uniform density,
+a mixture of spheres, or a trained inexact $b_\lambda$.
+
+{\footnotesize\color{muted}
+\textbf{Sources and limits.}
+The von Mises--Fisher density and its normalization:
+\href{https://www.jmlr.org/papers/volume6/banerjee05a/banerjee05a.pdf}{Banerjee et al., JMLR 2005, \S2.1}.
+In the source $d$ denotes the dimension of the ambient space; here it is the dimension of the surface.
+Gaussian identities $Jb=\Cov/\lambda^2$ and Full: the current English paper,
+\texttt{eq:cov-jb}, \texttt{eq:gaussian-bias-variance}.
+The remaining spherical formulas are obtained by substitution and differentiation;
+this is a separate explanatory note, not a change to the paper.}
+\end{document}

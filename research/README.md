@@ -5,8 +5,8 @@ rectified-flow models (spiral, Gaussian grid tasks, Arrows images), the generali
 grid and its diagnostics, numerical checks of the density-slope criterion behind the Full/Response readouts,
 a rank-consistency analysis of benchmark tasks, and an offline test of a label-free scale rule. Each folder keeps
 the relative layout of the original working directory (`paper/notes/<study>/`) and has its own README with the
-question, entry points, commands and dependencies. Only `.py`, `.sh` and `recipe*.json` files are included;
-reports, figures, run outputs, checkpoints and logs are not. Many scripts use absolute paths of the local checkout
+question, entry points, commands and dependencies. Code (`.py`, `.sh`, `recipe*.json`) and the theoretical
+notes are included; experiment reports, run outputs, checkpoints and logs are not. Many scripts use absolute paths of the local checkout
 (`/home/coder/project/lid-repo/...`) and import from a frozen worktree of this repository
 (`/home/coder/project/lid-repo/worktrees/lid-gent-flow-20261120`); see each README.
 
@@ -19,3 +19,4 @@ reports, figures, run outputs, checkpoints and logs are not. Many scripts use ab
 | `theory_general_principle_20261119` | Numerical checks of the conditions a density-slope criterion needs (kernels, manifolds, counterexamples) | `ex*.py`, `common.py` |
 | `rank_consistency_20261119` | Whether benchmark tasks rank diffusion and flow-matching estimators consistently | `rank_consistency.py`, `plot_*.py` |
 | `label_free_correction_valley_20261119` | Offline test of a label-free scale rule: valley of the clean-query correction | `mincorr.py`, `shift.py` |
+| `theory/` | Theoretical notes of September to November 2026 (derivations, theorems, proofs), with an index and the status of each claim | `theory/README.md` |

@@ -1,0 +1,444 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=19mm,top=18mm,bottom=18mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array,tabularx}
+\usepackage{xcolor,tikz,fancyhdr,lastpage,hyperref}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{17334D}
+\definecolor{teal}{HTML}{147D80}
+\definecolor{rust}{HTML}{AA4F39}
+\definecolor{muted}{HTML}{596773}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=teal,urlcolor=teal,
+ pdftitle={Posterior, displacements, gradients and LID: a glossary with formulas},
+ pdfauthor={LID project working note}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{muted}LID / glossary for the FM experiment}
+\rhead{\small\color{muted}6 September 2026}
+\cfoot{\small\color{muted}\thepage\ / \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\emergencystretch=2em
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Div}{\operatorname{div}}
+\newcommand{\mh}{\widehat m_\theta}
+\newcommand{\RR}{\mathcal R}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\FF}{\mathcal F}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\pageheading}[2]{\noindent{\Large\bfseries\color{ink}#1}\par
+ {\small\color{muted}#2}\par\vspace{3pt}}
+\newcommand{\lead}[1]{\par\smallskip{\bfseries\color{ink}#1}\par}
+\newcommand{\note}[1]{\par\smallskip\noindent\colorbox{teal!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\smallskip}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\pageheading{1. Which objects we are discussing}{From a clean point to an observation and back}
+
+This is a standalone summary for our discussion, not a new version of the paper.
+It examines the control that was carried out: \textbf{flow matching (FM) with Gaussian
+noise and clean-point prediction}. LID is the local intrinsic dimension.
+The paper's general non-Gaussian theorems are not replaced by this special case.
+
+\begin{tabularx}{\linewidth}{@{}p{28mm}L@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$X\sim\mu$ & Random clean data point in $\R^D$. \\
+$D$ and $d$ & Ambient dimension and local dimension of the data. \\
+$Z\sim\mathcal N(0,I_D)$ & Noise independent of $X$, in \emph{all} $D$ directions. \\
+$\lambda>0$ & Standard deviation of the noise per coordinate, not the variance. \\
+$R_\lambda=X+\lambda Z$ & Random noisy observation; $r$ is a specific value. \\
+$q$ & Fixed point at which we measure LID; usually clean. \\
+\bottomrule
+\end{tabularx}
+
+The clean data may lie on a $d$-dimensional manifold with $d<D$.
+\textbf{The added noise does not become low-dimensional because of this.}
+The tangent direction runs along the manifold, the normal direction across it.
+This is not the same as the direction ``towards the origin''.
+
+\lead{The posterior is a distribution, not a point}
+Observing $r$, we do not know which $X$ generated it. The posterior is the conditional
+distribution of all possible clean points:
+\begin{equation}
+ \pi_\lambda(dx\mid r)=
+ \frac{\exp[-\norm{r-x}^2/(2\lambda^2)]\,\mu(dx)}
+ {\int\exp[-\norm{r-z}^2/(2\lambda^2)]\,\mu(dz)}.
+ \label{eq:posterior}
+\end{equation}
+Here $\mu(dx)$ denotes the data distribution. This notation also works for a
+low-dimensional manifold that has no ordinary density on all of $\R^D$.
+This is the posterior of the \emph{clean point}, not a posterior over the neural-network weights.
+
+\lead{The posterior mean is one point: the mean of this distribution}
+\begin{equation}
+ m_\lambda(r)=\E[X\mid R_\lambda=r]
+             =\int x\,\pi_\lambda(dx\mid r).
+ \label{eq:mean}
+\end{equation}
+This is exactly the function that the network under discussion approximates. The mean need not lie on
+the manifold itself: for example, averaging points of a circle gives a point inside it.
+
+\lead{An example without a neural network}
+Let $X$ be uniformly distributed on $[-1,1]$, and $\lambda=0.2$.
+At $r=0$ the posterior is symmetric, so $m_{0.2}(0)=0$.
+At $r=1$ the possible clean points lie only to the left of the observation:
+\begin{equation}
+ m_{0.2}(1)=
+ \frac{\int_{-1}^{1}x\exp[-(1-x)^2/(2\cdot0.2^2)]\,dx}
+ {\int_{-1}^{1}\exp[-(1-x)^2/(2\cdot0.2^2)]\,dx}
+ \simeq 0.8404.
+\end{equation}
+The inward displacement here is \textbf{correct}: it exists even for the exact posterior mean.
+
+\clearpage
+\pageheading{2. What the network predicts and what it learns}{The scheduler changes the input coordinates, but not the meaning of the output}
+
+\lead{Native input and data coordinates}
+In affine FM the input has the form
+\begin{equation}
+ Y_s=\alpha_sX+\beta_s Z
+     =\alpha_s(X+\lambda Z),\qquad
+ \lambda=\frac{\beta_s}{\alpha_s},\qquad
+ R_\lambda=\frac{Y_s}{\alpha_s}.
+ \label{eq:native}
+\end{equation}
+Here $s$ denotes the chosen scheduler; we treat its coefficients as
+functions of one and the same physical scale $\lambda$. In our controls:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Scheduler & $\alpha_s(\lambda)$ & $\beta_s(\lambda)$ \\
+\midrule
+log-noise & $1$ & $\lambda$ \\[3pt]
+rectified & $1/(1+\lambda)$ & $\lambda/(1+\lambda)$ \\[3pt]
+VP & $1/\sqrt{1+\lambda^2}$ & $\lambda/\sqrt{1+\lambda^2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For known $\lambda$ and nonzero $\alpha_s$, the values $Y_s$ and $R_\lambda$
+contain the same information about $X$. However, the network receives different input
+amplitudes and must learn to handle them.
+A separate copy of the network is trained for each scheduler. ``Shared weights'' below means
+shared between observations \emph{within one model}, not between schedulers.
+
+\lead{The network output is an estimate of the clean point}
+Denote the neural network itself by $N_\theta$. In the variant under discussion it outputs
+its answer directly in clean-data coordinates:
+\begin{equation}
+ \widehat m_{\theta,s}(r,\lambda)
+   =N_\theta\bigl(\alpha_s(\lambda)r,\log\lambda\bigr)
+   \approx m_\lambda(r).
+ \label{eq:network}
+\end{equation}
+In correspondence and code this vector was often denoted $b_\theta$ and called
+``posterior''. Here we use $\widehat m$: \textbf{it is an approximation of the mean,
+not the whole distribution}. From here on we fix the scheduler and drop the index $s$.
+In these controls the network predicts neither LID nor the velocity $v$.
+
+\lead{Conditioning: how the network learns the noise level}
+The number $\log\lambda$ is turned into a trainable vector $h_\theta(\log\lambda)$.
+In our fully connected network (MLP) it is added to the features at the input and inside
+the blocks. For example,
+\begin{equation}
+ z_0=W_{\rm in}\alpha_s r+c_{\rm in}
+                      +U_{\rm in}h_\theta(\log\lambda).
+ \label{eq:conditioning}
+\end{equation}
+This is \emph{conditioning on scale}, not on text or class. The weights of this branch are shared
+across different observations. Changing them can change the outputs in many places at once.
+
+\lead{Training with the clean target $X$}
+\begin{equation}
+ L_s(\theta)=\E_{\lambda,X,Z}
+ \frac{\norm{\widehat m_{\theta,s}(X+\lambda Z,\lambda)-X}^2}
+ {D\lambda^2}.
+ \label{eq:loss}
+\end{equation}
+In the controls, $\log\lambda$ is uniformly distributed from $\log0.01$ to $\log1$.
+The loss itself, its units, the targets and the distribution of $\lambda$ coincide across schedulers.
+Why is the posterior mean optimal? For fixed $r,\lambda$:
+\begin{equation}
+ \E[\norm{\widehat m-X}^2\mid r]
+ =\norm{\widehat m-m_\lambda(r)}^2+\tr\Cov(X\mid r).
+ \label{eq:biasvariance}
+\end{equation}
+Here $\Cov$ is the conditional covariance matrix, and its trace is the sum of variances.
+The second term does not depend on the network output; the first is minimal at
+$\widehat m=m_\lambda(r)$.
+
+\clearpage
+\pageheading{3. ``Displacement'' and ``gradient'': where the confusion was}{Different operations get different symbols}
+
+\lead{Three vectors that must not be called one ``error''}
+For a fixed input $r$ and scale $\lambda$ define
+\begin{align}
+ u_\theta(r)&=\mh(r,\lambda)-r,
+ &&\text{displacement of the output relative to the input},\label{eq:u}\\
+ e_\theta(r)&=\mh(r,\lambda)-m_\lambda(r),
+ &&\text{error relative to the correct mean},\label{eq:e}\\
+ \Delta\widehat m(r)&=\widehat m_{\theta'}(r,\lambda)-\mh(r,\lambda),
+ &&\text{change of the output after changing the weights}.\label{eq:update}
+\end{align}
+The scale on the left-hand sides is omitted only for brevity. The first vector can be
+nonzero for an ideal network: $u_*=m_\lambda-r$. Therefore
+\begin{equation}
+ u_\theta=u_*+e_\theta.
+ \label{eq:displacementerror}
+\end{equation}
+The word ``bias'' may previously have referred both to $u_\theta$ and to the model error. In this
+summary, ``displacement'', ``error'' and ``change of the output'' are always kept separate.
+
+\lead{One fixed input: a numerical illustration}
+The input $r=0.50$ does not change. Before the update the network outputs $0.49$, after it $0.47$.
+\begin{center}
+\begin{tikzpicture}[x=1.6cm,y=0.8cm,>=Latex,font=\small]
+ \draw[->,muted] (1.4,0)--(5.8,0);
+ \fill[teal] (5,0) circle(2pt) node[above=5pt] {$r=0.50$};
+ \fill[ink] (4,0) circle(2pt) node[above=19pt] {old output $0.49$};
+ \fill[rust] (2,0) circle(2pt) node[above=5pt] {new output $0.47$};
+ \draw[->,ink,thick] (5,-0.55)--(4,-0.55)
+ node[midway,below=3pt] {$u_{\rm old}=-0.01$};
+ \draw[->,rust,thick] (5,-1.3)--(2,-1.3)
+ node[midway,below=3pt] {$u_{\rm new}=-0.03$};
+ \draw[->,teal,thick] (4,-2.05)--(2,-2.05)
+ node[midway,below=3pt] {$\Delta\widehat m=-0.02$};
+\end{tikzpicture}
+\end{center}
+These are illustrative numbers, not training results. What changes are the network outputs; we do not
+move the dataset points anywhere. This is also not an ODE generation step.
+
+\lead{Two derivatives: what exactly are we varying?}
+Let the network have $n_\theta$ parameters. At fixed $\lambda$:
+\begin{equation}
+ J_r\mh\in\R^{D\times D},\qquad
+ J_\theta\mh\in\R^{D\times n_\theta}.
+ \label{eq:twojacobians}
+\end{equation}
+$J_r$ answers the question: how will the output change if we slightly shift the \emph{input}
+without changing the network? For small $v$: $\mh(r+v)\approx\mh(r)+J_r\mh\,v$.
+
+$J_\theta$ answers a different question: how will the output at the same point change
+if we change the \emph{weights}? For a small step:
+$\Delta\widehat m(r)\approx J_\theta\mh(r)\,\Delta\theta$.
+
+\note{LID needs the spatial $J_r$. Training needs the gradient of the loss
+with respect to $\theta$. These are not the same object. Passing from the native input to $r$:
+$J_r\widehat m=\alpha_s J_yN_\theta$; here $\lambda$ and $\alpha_s$ are fixed.}
+
+\clearpage
+\pageheading{4. How LID is obtained from the network output}{Response, correction and full: three numbers, not three models}
+
+\lead{Formulas at the point $q$ and at the chosen scale $\lambda$}
+A readout is a rule for computing a number from the trained network. We fix the network,
+take a clean test point (query) $q$, feed the native input $\alpha_s q$
+and compute
+\begin{align}
+ \RR_\theta(q,\lambda)&=\tr J_r\mh(q,\lambda),
+ &&\text{response},\label{eq:response}\\
+ \CC_\theta(q,\lambda)&=\frac{\norm{\mh(q,\lambda)-q}^2}{\lambda^2},
+ &&\text{correction},\label{eq:correction}\\
+ \FF_\theta(q,\lambda)&=\RR_\theta(q,\lambda)+\CC_\theta(q,\lambda),
+ &&\text{full}.\label{eq:full}
+\end{align}
+$\tr J=\sum_{j=1}^D\partial\widehat m_j/\partial r_j$ is the trace of the matrix
+of spatial derivatives, that is, the divergence of the vector-valued output.
+Correction depends on the \textbf{displacement $u_\theta$}, not only on the error $e_\theta$.
+All three numbers are computed from one checkpoint, a saved state of the network.
+
+\lead{Why response is related to dimension}
+For the exact posterior mean under Gaussian noise,
+\begin{equation}
+ J_rm_\lambda(r)=\frac{\Cov(X\mid R_\lambda=r)}{\lambda^2}.
+ \label{eq:covariance}
+\end{equation}
+At a regular interior point, under the smoothness/tail conditions of the paper,
+$J_rm_\lambda(q)\to P_{T_q\mathcal M}$ as $\lambda\to0$:
+along the manifold the output preserves small changes, across it it suppresses them.
+The projector onto the $d$-dimensional tangent space has trace $d$.
+This is a statement about the \emph{ideal function}, not a guarantee for every trained network.
+
+\lead{Why correction is needed if the network is ideal}
+Mark exact quantities with an asterisk. From the conditional decomposition of the second moment:
+\begin{equation}
+ \FF_*(r,\lambda)=\frac{\E[\norm{X-r}^2\mid r]}{\lambda^2}
+ =\underbrace{\frac{\tr\Cov(X\mid r)}{\lambda^2}}_{\RR_*}
+ +\underbrace{\frac{\norm{m_\lambda(r)-r}^2}{\lambda^2}}_{\CC_*}.
+ \label{eq:secondmoment}
+\end{equation}
+At a boundary the exact mean has an inward displacement, so a nonzero
+correction can be necessary. Even the exact $\FF_*$ at finite $\lambda$
+need not equal $d$: there are boundary, curvature and density effects.
+In terms of the model error $e_\theta$ from page 3, the difference has the exact form
+\begin{equation}
+ \FF_\theta-\FF_*
+ =\tr J_r e_\theta+
+ \frac{2\langle m_\lambda-r,e_\theta\rangle+\norm{e_\theta}^2}{\lambda^2}.
+ \label{eq:fullerror}
+\end{equation}
+Therefore a smaller $\norm{e_\theta}^2$ does not by itself guarantee a smaller full error:
+the derivative and the direction of the error relative to the correct displacement also matter.
+
+\lead{Relation to Gaussian FLIPD}
+If $p_\lambda$ is the density of $X+\lambda Z$ and
+$s_\lambda=\nabla_r\log p_\lambda$ is its score, then
+\begin{align}
+ m_\lambda(r)&=r+\lambda^2s_\lambda(r),\label{eq:tweedie}\\
+ \FF_*(r,\lambda)&=D+\lambda^2\bigl(\Div s_\lambda+\norm{s_\lambda}^2\bigr)
+                 =D+\lambda\partial_\lambda\log p_\lambda(r).
+ \label{eq:flipd}
+\end{align}
+In the last derivative $r$ is held fixed. For any network one can define
+$\widehat s=(\mh-r)/\lambda^2$; then the score form of FLIPD is algebraically
+equal to \eqref{eq:full}. But the interpretations via the true density, covariance
+and posterior moments require an exact, consistent posterior, not an arbitrary network.
+
+\clearpage
+\pageheading{5. What ``gradient from the boundary'' means}{How local errors can change outputs elsewhere}
+
+\lead{Contribution of one training example}
+At fixed $\lambda$ and a pair $(x_i,r_i)$ with $r_i=x_i+\lambda z_i$:
+\begin{equation}
+ \ell_i=\frac{\norm{\mh(r_i,\lambda)-x_i}^2}{D\lambda^2},\qquad
+ g_i=\nabla_\theta\ell_i
+ =\frac{2(J_\theta\mh(r_i,\lambda))^\top
+          (\mh(r_i,\lambda)-x_i)}{D\lambda^2}.
+ \label{eq:train-gradient}
+\end{equation}
+$g_i$ shows the sensitivity of the error to each \emph{weight}; it is not
+a direction in which the point $r_i$ moves. In gradient descent the step is $-\eta g_i$.
+
+\lead{We split not the network but the terms of its loss}
+For the Uniform box, let $Q$ be an orthonormal basis of the data subspace and
+$a$ the half-width of the box, whose center is at zero. Define, in terms of the \emph{observation},
+\begin{equation}
+ \delta(r)=\min_j\bigl(a-|(Q^\top r)_j|\bigr).
+\end{equation}
+Group $B$: $\delta(r)<\lambda$; group $I$: $\delta(r)>3\lambda$;
+the remaining observations form $T$. Group $B$ also contains points \emph{outside} the box.
+Then, with $N$ observations,
+\begin{equation}
+ g_B=\frac1N\sum_i\mathbf1_{\{r_i\in B\}}g_i,
+ \qquad g=g_B+g_I+g_T.
+ \label{eq:regional}
+\end{equation}
+The denominator for each group is the common $N$, not the group size. This preserves
+the actual weight of its contribution. ``Gradient from the boundary'' means exactly $g_B$.
+
+\lead{What exactly was done in the diagnostic}
+The random target $x_i$ was replaced by the exact $m_\lambda(r_i)$. For fixed
+$r$ this preserves the \emph{mean} gradient over possible $X$:
+\begin{equation}
+ \E[\nabla_\theta\ell(\theta;X,r)\mid r]
+ =\nabla_\theta\frac{\norm{\mh(r)-m_\lambda(r)}^2}{D\lambda^2}.
+ \label{eq:oraclegradient}
+\end{equation}
+This is why the groups are defined via the observed $r$, not via the hidden $X$.
+This is not an equality of individual sample gradients and not an exact replacement of full AdamW.
+
+The weights were temporarily changed by the rule
+\begin{equation}
+ \Delta\theta=-\eta P M g_A,\qquad
+ P_{jj}=\frac1{\sqrt{\widehat v_j}+\epsilon_{\rm Adam}}.
+ \label{eq:diagnostic}
+\end{equation}
+$A$ is the chosen group or all data; $\widehat v_j$ is the accumulated mean
+of squared gradients for weight $j$ with Adam's initialization bias correction.
+$P$ divides by the square root of this mean (RMS), and $\epsilon_{\rm Adam}>0$ ensures
+stability. The mask $M$ keeps all parameters, only the conditioning, or everything except it.
+Within a model, $\eta$ is the same for all groups and masks. The full step has
+$\norm{\Delta\theta}/\norm\theta=10^{-6}$; a half step was also checked.
+
+\note{The loss decrease here refers to \textbf{one fixed $\lambda$}
+and a finite batch. It is not a claim about decreasing the whole loss averaged over
+scales, and not a replay of the next AdamW step: momentum, clipping and decay are
+not applied in this intervention. After the check the weights were restored.}
+
+The weights are shared by all inputs. Therefore $g_B$ can change outputs even deep inside
+the box: $\Delta\widehat m(q)\approx J_\theta\mh(q)\Delta\theta$, even if $q\notin B$.
+
+\clearpage
+\pageheading{6. How contraction spoils LID, and what is proven}{The exact relation between the motion of the output and correction}
+
+For fixed $q,\lambda$ let $u=\mh(q)-q$ and
+$\Delta\widehat m=\widehat m_{\theta'}(q)-\mh(q)$. For any change of the network
+\begin{equation}
+ \Delta\FF=\Delta\RR+
+ \frac{2\langle u,\Delta\widehat m\rangle+\norm{\Delta\widehat m}^2}{\lambda^2}.
+ \label{eq:deltafull}
+\end{equation}
+If the output is already displaced inward and the update pushes it further in the same direction, the inner
+product is positive: correction grows. A decrease of response may not
+compensate for this. \textbf{A growth of full itself does not always mean a growth of the error}:
+this depends on where full lies relative to the correct value.
+
+\lead{A simple calculation showing the mechanism}
+For centered clean points on a flat subspace, consider
+$\widehat m(r)=kP_Tr+c$, where $c$ is a constant vector, $S=\E\norm X^2$.
+Then
+\begin{equation}
+ \E\FF=dk+\frac{(k-1)^2S+\norm c^2}{\lambda^2},\qquad
+ \frac{\partial\E\FF}{\partial k}=d+\frac{2(k-1)S}{\lambda^2}.
+ \label{eq:gain}
+\end{equation}
+At fixed $c$, an additional small contraction ($\Delta k<0$) increases
+full if $1-k>d\lambda^2/(2S)$. This is an illustration, not an exact model of the whole network.
+In our centered flat example the motion towards zero is tangent; on a
+circle the motion towards its center is normal. These directions must not be identified.
+
+\lead{What was actually measured on Uniform, $d=20$, $D=784$}
+At checkpoint 9000 at $\lambda\simeq0.316$, the \textbf{total diagnostic step}
+causes an almost uniform contraction of the clean predictions. A single scalar
+model $\Delta\widehat m(q)\approx\gamma q$, $\gamma=-2.92075\cdot10^{-5}$,
+explains $99.683\%$ of the energy of the change on 512 queries. This is a property
+\emph{of this update on these points}, not a global theorem about the network.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Total step, 88 interior points & $\Delta\RR$ & $\Delta\CC$ & $\Delta\FF$ \\
+\midrule
+rectified & $-0.000584$ & $+0.001134$ & $+0.000551$ \\
+VP & $+0.000155$ & $-0.000268$ & $-0.000112$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+In this sample the change of the MAE (mean absolute error) has the same sign.
+For rectified, removing
+the conditioning part of the step flips the sign of the effect to an improvement. The isolated
+boundary gradient harms interior points, the interior one helps.
+
+\lead{Limits of the conclusion: what cannot be inferred from this}
+At checkpoint 8500 the conflict between groups persists, but the \emph{total} rectified step
+already helps. VP is better in LID at both checkpoints. Hence the local mechanism
+is confirmed, but the full cause of the difference between training trajectories is not established.
+A separate adjustment of the conditioning reduced the Uniform MAE $0.426\to0.205$; however,
+on Circle the ordinary targets led to overfitting. A universal repair method is not proven.
+
+\lead{Two different errors in the results tables}
+\begin{equation}
+ \operatorname{MAE}_d=\frac1n\sum_i|\FF_\theta(q_i,\lambda)-d_i|,
+ \qquad
+ \operatorname{MAE}_*=\frac1n\sum_i|\FF_\theta(q_i,\lambda)-\FF_*(q_i,\lambda)|.
+\end{equation}
+The first is the LID error; the second is the difference from the exact readout at the same scale.
+They need not improve together: $\FF_*$ at finite noise can differ from $d$.
+
+{\footnotesize\color{muted}Basis: English manuscript, Gaussian identities;
+code \texttt{fm\_mechanism\_pilot.py}, \texttt{fm\_mechanism\_readout\_transfer.py},
+\texttt{fm\_mechanism\_regional\_transfer.py}; reviewed report
+\href{run:fm_mechanism_generalization_20260905/RESULTS.md}{report of 5 September with numbers and artifacts}.
+This summary does not change the paper and adds no new training.}
+\end{document}
